@@ -81,7 +81,15 @@ ElevenLabs «Sofía» utiliza WhatsApp Calling y workflows n8n para permisos, in
 - **Base de comparación SQL 1–23 nov 2026 al momento de revisar:** Pasadía Booked 6 / Scheduled 6 / Attended 2; Retroalimentación 4 / 4 / 2. Los outcomes pueden cambiar al sincronizar GHL, por lo que son cifras de fixture, no objetivos fijos.
 - **Semántica importante:** Booked, Scheduled y Attended pueden comprender citas distintas del mismo mes. No calcular tasas de conversión entre esos totales sin cohortes por appointment_id.
 
-### 4.3 Tiempos / atribución
+### 4.3 Closed: transición real vs. entrada inicial
+
+- **Error corregido el 2026-11-30:** la función oficial histórica `milhano_get_admissions_v2_payload_v21_base` contaba cualquier evento válido hacia Closed/Enrolled, incluidos `stage_entry` generados al crear/importar oportunidades. La función histórica de detalle replicaba el problema. No eran eventos de conversión.
+- **Regla vigente Auto/GHL:** únicamente `vw_milhano_stage_events_metrics` con `event_type=stage_change`, `is_valid=true`, `is_inferred=false`, `from_stage` no nulo y distinto de `to_stage`, destino Closed/Enrolled y fecha del movimiento en Mérida dentro del periodo. Se usa DISTINCT por oportunidad.
+- **Modelo:** nueva RPC `milhano_get_verified_closed_events_v1(date,date,text)`, SECURITY INVOKER, service_role-only. `lib/admissions-v2.ts` usa esa misma lista para el valor de Closed en V2 General/Closer Auto y para su desglose; la función SQL oficial V2 y la productividad de Agentes no se tocaron.
+- **Mediciones contrastadas:** 23–27 nov 2026: antes 1 / corregido 0; noviembre entero: antes 5 / corregido 2; septiembre: antes 6 / corregido 4; octubre: permanece 1. Los 2 cambios reales de noviembre ocurrieron el 9 nov. **Ojo:** las oportunidades aún figuran `status=open` en GHL, así que el KPI representa una transición a la etapa Closed/Enrolled, *no un comprobante de inscripción*.
+- La vía Manual EOD permanece con su número reportado; no hay migración ni escritura sobre oportunidades GHL.
+
+### 4.4 Tiempos / atribución
 
 - lib/lead-timing.ts y milhano_get_management_evidence_v1 usan primer stage_change válido, primera cita o outbound manual registrado.
 - Una cita creada prueba que hubo gestión **a más tardar** en ese momento; no demuestra la hora exacta de llamada WhatsApp humana. Expresar como límite ≤.
