@@ -10,7 +10,7 @@ Registro obligatorio y acumulativo. **Cada commit que cambie comportamiento, dat
 - **Muestra SQL:** 23–27 nov antes 1 → ahora 0; noviembre 5 → 2; septiembre 6 → 4; octubre 1 → 1; 18.7 ms de consulta noviembre. Se excluyen `stage_entry` y movimientos inferidos; se mantiene 1 fila por oportunidad y periodo.
 - **Límite semántico:** una transición real a Closed/Enrolled no equivale a inscripción oficialmente verificada; los 2 movimientos del 9 nov aún aparecen `status=open` en GHL.
 - **Fuera de alcance:** no alterar SQL base de V2/Agentes, Manual EOD, otras KPIs, stage records, oportunidades, n8n o Sofía.
-- **Verificaciones:** [pendiente CI y Vercel]. Rollback: revertir frontend; RPC nueva es aditiva y puede quedar sin uso.
+- **Verificaciones:** SQL confirmado (23–27 nov=0, nov completo=2, septiembre=4, octubre=1), permisos verificados, TypeScript y build Next.js del PR aprobados, Vercel Preview y despliegue de producción exitosos. Merge: PR #13, commit `1183405c8faa8e6460fe9689d41fa9bf5fceef89`. UI autenticada pendiente de smoke test. Rollback: revertir frontend; RPC nueva es aditiva y puede quedar sin uso.
 
 ## 2026-11-30 — V2: School Tour Scheduled muestra citas sin opportunity vinculada
 
