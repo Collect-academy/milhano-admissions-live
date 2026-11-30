@@ -67,6 +67,13 @@
 - **Modelo auxiliar:** RPC `milhano_get_calendar_appointment_rows_v1(date,date,text)`, `SECURITY INVOKER`, `service_role` únicamente, alimenta V2/Agentes y los seis drilldowns. Fuente SQL en `supabase/migrations/20261123_milhano_calendar_split_pasadia_retro_v1.sql`.
 - **Persistencia histórica:** la vista GHL todavía puede etiquetar Retroalimentación como `trial_day`; **no** se mutan citas de origen ni se alteran workflows n8n para resolverlo, pues la separación usa `calendar_id`.
 
+## Closed / Enrolled — regla de medición (2026-11-30)
+
+- En V2 **Auto/GHL**, la scorecard **Closed** requiere un `stage_change` real, válido y no inferido **desde otra etapa** hacia `Closed / Enrolled` dentro del periodo (America/Merida). Un `stage_entry` inicial al crear/importar una opportunity **nunca** representa un cierre.
+- **KPI y desglose comparten** la función read-only `milhano_get_verified_closed_events_v1(date,date,text)`, con `EXECUTE` solo para `service_role`. La función original V2/Agentes no se modificó; el frontend superpone el conteo verificado.
+- Un cambio real de etapa es evidencia de movimiento comercial, **no** prueba independiente de inscripción o `status=won`. Para inscripciones confirmadas se requerirá reconciliación adicional con la fuente oficial escolar.
+- Caso verificado: 23–27 nov 2026 pasa de **1 falso Closed a 0**; el caso era una entrada inicial de stage en una oportunidad Open House, sin transición previa. `Manual EOD` no se toca.
+
 ## Desarrollo y despliegue
 
 1. Trabajar desde HEAD de main y comparar con cambios externos. Nunca aplicar un ZIP viejo encima de main.
