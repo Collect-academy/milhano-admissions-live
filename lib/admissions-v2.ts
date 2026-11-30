@@ -174,15 +174,24 @@ export async function getAdmissionsV2Payload(
   const supabase = createSupabaseAdmin();
   // Preserve V2's official non-calendar milestones and Manual EOD.
   // Calendar-specific metrics are overlaid from one independent read-only RPC.
-  const [result, rows] = await Promise.all([
+  const [result, rows, verifiedClosings] = await Promise.all([
     supabase.rpc("milhano_get_admissions_v2_payload", {
       p_start: effective.start,
       p_end: effective.end,
     }),
     getCalendarAppointmentRows(effective.start, effective.end),
+    // Count actual stage transitions, not the initial stage of imported opportunities.
+    supabase.rpc("milhano_get_verified_closed_events_v1", {
+      p_start: effective.start,
+      p_end: effective.end,
+      p_scope: "closer",
+    }),
   ]);
   if (result.error) {
     throw new Error(`Unable to load Admissions V2: ${result.error.message}`);
+  }
+  if (verifiedClosings.error) {
+    throw new Error(`Unable to verify real Closed transitions: ${verifiedClosings.error.message}`);
   }
   const payload = normalizeNumericValues(result.data) as AdmissionsV2Payload;
   const { pasadia, retroalimentacion } = calendarMetricSummary(
@@ -203,6 +212,8 @@ export async function getAdmissionsV2Payload(
     metrics.splice(index + 1, 0, metric);
   };
   for (const metrics of [payload.general, payload.closer.funnel]) {
+    // Use identical verified events in scorecards and /v2/leads drilldown.
+    updateValue(metrics, "closed", (verifiedClosings.data ?? []).length);
     updateValue(metrics, "trial_days_booked", pasadia.booked);
     updateValue(metrics, "trial_days_showed", pasadia.attended);
     insertAfter(metrics, "trial_days_booked", {
@@ -241,6 +252,19 @@ export async function getAdmissionsV2MetricLeads(
 ): Promise<AdmissionsV2Lead[]> {
   const effective = clampV2Range(start, end);
   const supabase = createSupabaseAdmin();
+
+  // The same real transitions drive the Closed count and its drilldown.
+  // A stage_entry at opportunity creation is NOT an enrollment event.
+  if (metricKey === "closed") {
+    if (scope === "setter") return [];
+    const { data, error } = await supabase.rpc("milhano_get_verified_closed_events_v1", {
+      p_start: effective.start,
+      p_end: effective.end,
+      p_scope: scope,
+    });
+    if (error) throw new Error(`Unable to load verified Closed events: ${error.message}`);
+    return (data ?? []) as AdmissionsV2Lead[];
+  }
 
   // The same calendar rows drive scorecards and drilldowns in V2 and Agentes.
   if (isCalendarAppointmentMetric(metricKey)) {
