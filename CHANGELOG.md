@@ -2,6 +2,16 @@
 
 Registro obligatorio y acumulativo. **Cada commit que cambie comportamiento, datos, SQL, seguridad, integraciones o interfaz debe agregar una entrada**. No borrar entradas anteriores. Versiones antiguas en docs/MILHANO_PROJECT_NOTES.md y CAMBIOS_* son antecedentes, no estado actual.
 
+## 2026-11-30 — V2: School Tour Scheduled muestra citas sin opportunity vinculada
+
+- **Incidencia:** del 23 al 27 de noviembre V2 mostraba 8 School Tours Scheduled, pero el drilldown solo 7.
+- **Causa comprobada:** la scorecard SQL cuenta `appointment_id` del calendario oficial según `scheduled_date` y excluye canceladas; el drilldown `milhano_get_v2_closer_metric_events` hace INNER JOIN a oportunidades y omite citas `attribution_mode=unmatched`.
+- **Cita afectada:** `AzU3jwuOaMVQBs34Jb5n` (24 nov 2026 07:30 Mérida, `noshow`), contacto GHL `7hxADm4mX0zx2Acu8Rqo`, sin oportunidad ni nombre sincronizado. Creada por `booking_widget`; **no hay prueba de que sea test**, por lo que NO se eliminó.
+- **Solución mínima:** `lib/admissions-v2.ts` complementa solamente el desglose `school_tours_scheduled` con citas sin `metric_opportunity_id` desde la vista canónica `vw_milhano_appointment_events_v22` usando idéntico calendario, intervalo y exclusión de canceladas. `app/v2/leads/page.tsx` muestra la fila como «Cita sin opportunity vinculada» con GHL contact ID y sin enlaces inválidos.
+- **Sin tocar:** KPI y RPC oficiales, pasadías, retroalimentación, Agentes, manual EOD, Sofía, n8n, citas originales y estados GHL.
+- **Baseline SQL:** KPI=8, RPC antiguo=7, citas sin opportunity=1; después de la corrección, el desglose debe tener 8 filas, 8 appointment_id distintos.
+- **Pruebas:** verificación de SQL; TypeScript/Next build y Vercel Preview en PR; smoke test autenticado pendiente. Rollback: revertir parche frontend, no hay migración SQL ni datos a restaurar.
+
 ## 2026-11-27 — Open House: confirmación de asistencia sin enlace anticipado de pasadía
 
 - Solo se retira el enlace Agendar pasadía de la vista de agradecimiento en `app/open-house/registro/route.ts`; el QR de cierre sigue siendo la vía de agendado. Prueba estática: una eliminación exacta, script idéntico. Sin cambios en SQL, APIs, métricas, datos, QR, calendarios, GHL, n8n o Sofía. CI/preview pendientes al crear PR. Rollback: revertir este commit.
