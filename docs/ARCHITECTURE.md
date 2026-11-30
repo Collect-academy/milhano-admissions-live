@@ -59,6 +59,7 @@ ElevenLabs «Sofía» utiliza WhatsApp Calling y workflows n8n para permisos, in
 ### 4.2 Metodología de citas y fechas
 
 - El evento se identifica por appointment_id. Los hermanos pueden compartir ghl_contact_id, y vw_milhano_appointment_events_v22 decide metric_opportunity_id con ranking por tipo/fecha.
+- **Citas sin opportunity:** la vista canónica puede conservar una cita real con metric_opportunity_id nulo; V2 School Tour Scheduled incluye esos appointments en el KPI aunque el RPC histórico de detalle (INNER JOIN) los omitía. Desde 2026-11-30, lib/admissions-v2.ts recupera solo los no vinculados para ese desglose y muestra contact ID sin generar oportunidades ficticias. Cualquier test debe confirmarse en origen antes de excluirse o eliminarse.
 - La vista de eventos canónica incorpora status overrides, appointment exclusions, date_added override vía vw_milhano_ghl_appointments_metrics y normalización de tipo.
 - **Booked:** date_added local en el rango; la cita puede tener fecha futura o pasada.
 - **Scheduled:** start_time convertido a scheduled_date en Mérida, dentro del rango y estado distinto de cancelled/canceled.
