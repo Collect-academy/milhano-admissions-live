@@ -262,10 +262,57 @@ export async function getAdmissionsV2MetricLeads(
     }
 
     const leads = (result.data ?? []) as AdmissionsV2Lead[];
+
+    // Scheduled School Tours are counted by calendar_id + scheduled_date, even
+    // without a linked GHL opportunity. The legacy detail RPC uses an INNER JOIN
+    // with opportunities, which silently omits those appointments. Recover only
+    // those unmatched appointments; keep the official KPI and RPC unchanged.
+    let unmatchedTours: AdmissionsV2Lead[] = [];
+    if (metricKey === "school_tours_scheduled" && scope !== "setter") {
+      const { data: unlinked, error: unlinkedError } = await supabase
+        .from("vw_milhano_appointment_events_v22")
+        .select("appointment_id,ghl_contact_id,title,appointment_status,date_added,start_time,scheduled_date")
+        .eq("canonical_type", "school_tour")
+        .eq("calendar_id", "t1zZRpZ6fyGt09fWUjur")
+        .is("metric_opportunity_id", null)
+        .gte("scheduled_date", effective.start)
+        .lte("scheduled_date", effective.end);
+      if (unlinkedError) {
+        throw new Error(`Unable to load unlinked School Tours: ${unlinkedError.message}`);
+      }
+      unmatchedTours = (unlinked ?? [])
+        .filter((appointment) =>
+          !["cancelled", "canceled"].includes((appointment.appointment_status ?? "").toLowerCase()),
+        )
+        .map((appointment): AdmissionsV2Lead => ({
+          metric_row_id: `appointment:${appointment.appointment_id}`,
+          ghl_opportunity_id: "",
+          ghl_contact_id: appointment.ghl_contact_id ?? null,
+          lead_name: "Cita sin opportunity vinculada",
+          contact_name: null,
+          student_name: null,
+          phone: null,
+          email: null,
+          source: null,
+          operational_owner: null,
+          current_pipeline_role: null,
+          pipeline_name: null,
+          current_stage: null,
+          opportunity_status: null,
+          lost_reason: null,
+          lead_at: "", // Unknown: never invent an opportunity creation date.
+          metric_at: appointment.start_time ?? null,
+          metric_event_id: appointment.appointment_id,
+          metric_title: appointment.title ?? "School Tour",
+          metric_status: appointment.appointment_status,
+          appointment_booked_at: appointment.date_added ?? null,
+          appointment_scheduled_at: appointment.start_time ?? null,
+        }));
+    }
     // Only read appointment dates for the events already selected by the existing metric RPC.
     // The metrics view retains historical booking-date overrides, exclusions and sibling mappings.
     const appointmentIds = Array.from(new Set(leads.map((lead) => lead.metric_event_id).filter((id): id is string => Boolean(id))));
-    if (!appointmentIds.length) return leads;
+    if (!appointmentIds.length) return unmatchedTours;
 
     const { data: appointments, error: datesError } = await supabase
       .from("vw_milhano_appointment_events_v22")
@@ -274,11 +321,17 @@ export async function getAdmissionsV2MetricLeads(
     if (datesError) throw new Error(`Unable to read appointment dates: ${datesError.message}`);
 
     const dates = new Map((appointments ?? []).map((item) => [item.appointment_id, item]));
-    return leads.map((lead) => ({
-      ...lead,
-      appointment_booked_at: dates.get(lead.metric_event_id ?? "")?.date_added ?? null,
-      appointment_scheduled_at: dates.get(lead.metric_event_id ?? "")?.start_time ?? null,
-    }));
+    return [
+      ...leads.map((lead) => ({
+        ...lead,
+        appointment_booked_at: dates.get(lead.metric_event_id ?? "")?.date_added ?? null,
+        appointment_scheduled_at: dates.get(lead.metric_event_id ?? "")?.start_time ?? null,
+      })),
+      ...unmatchedTours,
+    ].sort((left, right) =>
+      (right.metric_at ?? "").localeCompare(left.metric_at ?? "") ||
+      (left.metric_event_id ?? "").localeCompare(right.metric_event_id ?? ""),
+    );
   }
 
   const result = await supabase.rpc("milhano_get_v2_metric_leads_scoped", {

@@ -123,6 +123,13 @@ export default async function V2MetricLeadsPage({ searchParams }: { searchParams
         </Link>
       </div>
       {showContactTiming ? <p className="panel-note">{tr(locale,"First management is the earliest observable stage change, booked appointment or manual outbound message. ≤ is an upper bound, not the exact call time. Initial imported stages are excluded.","Primera gestión = primer cambio real de stage, cita creada o mensaje manual. ≤ indica límite superior, no hora exacta de la llamada. No se cuentan stages iniciales importados.")}</p> : null}
+      {metric === "school_tours_scheduled" && leads.some((lead) => !lead.ghl_opportunity_id) ? (
+        <p className="panel-note">
+          {tr(locale,
+            "Appointments without a linked GHL opportunity are included in the Scheduled total and shown below. Their lead identity must be checked in GHL using the contact and appointment IDs; they are not automatically tests.",
+            "Las citas sin opportunity vinculada cuentan en Scheduled y se muestran abajo. Se debe verificar su identidad en GHL con los IDs de contacto y cita; no se consideran pruebas automáticamente.")}
+        </p>
+      ) : null}
       <section className="panel">
         <div className="table-scroll">
           <table>
@@ -149,8 +156,15 @@ export default async function V2MetricLeadsPage({ searchParams }: { searchParams
             <tbody>
               {leads.map((lead) => (
                 <tr key={lead.metric_row_id ?? lead.ghl_opportunity_id}>
-                  <td><Link className="table-primary-link" href={`/leads/${encodeURIComponent(lead.ghl_opportunity_id)}`}><strong>{lead.lead_name}</strong></Link>{lead.ghl_opportunity_id ? <small style={{ display: "block", marginTop: 4 }}><Link href={`/analisis-leads/${encodeURIComponent(lead.ghl_opportunity_id)}`}>{tr(locale, "Lead timing →", "Tiempos del lead →")}</Link></small> : null}</td>
-                  <td>{lead.contact_name ?? "—"}</td>
+                  <td>
+                    {lead.ghl_opportunity_id
+                      ? <Link className="table-primary-link" href={`/leads/${encodeURIComponent(lead.ghl_opportunity_id)}`}><strong>{lead.lead_name}</strong></Link>
+                      : <strong>{lead.lead_name}</strong>}
+                    {lead.ghl_opportunity_id
+                      ? <small style={{ display: "block", marginTop: 4 }}><Link href={`/analisis-leads/${encodeURIComponent(lead.ghl_opportunity_id)}`}>{tr(locale, "Lead timing →", "Tiempos del lead →")}</Link></small>
+                      : <small style={{ display: "block", marginTop: 4 }}>{tr(locale, "Unmatched GHL contact", "Contacto GHL sin vincular")}</small>}
+                  </td>
+                  <td>{lead.contact_name ?? (!lead.ghl_opportunity_id && lead.ghl_contact_id ? `GHL ID: ${lead.ghl_contact_id}` : "—")}</td>
                   {eventMetric ? <td>{lead.metric_title ?? metricLabel(metric, locale)}{lead.metric_event_id ? <small style={{ display: "block", opacity: 0.65 }}>{lead.metric_event_id}</small> : null}</td> : null}
                   {appointmentMetric ? <td>{formatMeridaDateTime(lead.appointment_booked_at, locale)}</td> : null}
                   {appointmentMetric ? <td><strong>{formatMeridaDateTime(lead.appointment_scheduled_at, locale)}</strong></td> : null}

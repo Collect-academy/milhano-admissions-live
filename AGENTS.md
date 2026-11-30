@@ -16,6 +16,7 @@
 - V2 Auto/GHL y Manual/EOD son fuentes diferentes, seleccionables en UI. No mezclar. Setter usa corte 14:30 Mérida; Closer citas reales.
 - Agentes usa funciones de atribución y overrides propios. No recalcular productividad desde owner actual del contacto; primero Audit Logs reales.
 - Citas: usar vw_milhano_appointment_events_v22, preservar filtros, exclusions, date_added overrides, appointment_status overrides y asignación de hermanos a metric_opportunity_id.
+- Los KPIs de citas pueden incluir reservas sin opportunity vinculada. El drilldown no debe ocultarlas por un INNER JOIN: mostrar appointment_id y contact_id sin inventar nombre o fecha de ingreso, y nunca eliminar una cita solo por estar unmatched.
 - School Tour Scheduled usa su calendario oficial. **Pasadía y Retroalimentación tienen indicadores Booked/Scheduled/Attended separados por calendar_id**; aunque GHL etiquete Retroalimentación como trial_day, nunca agregarla a Pasadía en V2/Agentes. No cambiar las citas originales ni la lógica de n8n para clasificar reportes.
 - No confundir «Booked» (fecha creada) con «Scheduled» (fecha de la visita), ni «Attended» (outcome positivo por fecha programada).
 - No inventar llamadas WhatsApp humanas. Stage_change real o booking son evidencia de gestión como límite superior.
