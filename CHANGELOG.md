@@ -2,6 +2,16 @@
 
 Registro obligatorio y acumulativo. **Cada commit que cambie comportamiento, datos, SQL, seguridad, integraciones o interfaz debe agregar una entrada**. No borrar entradas anteriores. Versiones antiguas en docs/MILHANO_PROJECT_NOTES.md y CAMBIOS_* son antecedentes, no estado actual.
 
+## 2026-11-30 — V2: Closed excluye stage_entry inicial y muestra solo movimientos reales
+
+- **Incidencia:** para el 23–27 de noviembre Closed mostraba 1 aun sin un cierre real de etapa.
+- **Causa:** entrada inicial a Closed/Enrolled (`stage_entry`) de la opportunity Open House de Saraí Guerra (`WhiYX0qIEnIPAQvfyzSe`, 27 nov, `status=open`) se contaba como cierre. No hubo `stage_change` de origen a destino. No se tocó ni borró esa oportunidad.
+- **Cambio:** función `milhano_get_verified_closed_events_v1` de solo lectura en Supabase, migración `supabase/migrations/20261130_milhano_verified_closed_events_v1.sql`; permisos service_role-only. `lib/admissions-v2.ts` calcula **Closed de V2 General y Closer Auto y su drilldown** desde la misma RPC. `app/page.tsx` y `app/v2/leads/page.tsx` explican el criterio en las ayudas.
+- **Muestra SQL:** 23–27 nov antes 1 → ahora 0; noviembre 5 → 2; septiembre 6 → 4; octubre 1 → 1; 18.7 ms de consulta noviembre. Se excluyen `stage_entry` y movimientos inferidos; se mantiene 1 fila por oportunidad y periodo.
+- **Límite semántico:** una transición real a Closed/Enrolled no equivale a inscripción oficialmente verificada; los 2 movimientos del 9 nov aún aparecen `status=open` en GHL.
+- **Fuera de alcance:** no alterar SQL base de V2/Agentes, Manual EOD, otras KPIs, stage records, oportunidades, n8n o Sofía.
+- **Verificaciones:** [pendiente CI y Vercel]. Rollback: revertir frontend; RPC nueva es aditiva y puede quedar sin uso.
+
 ## 2026-11-30 — V2: School Tour Scheduled muestra citas sin opportunity vinculada
 
 - **Incidencia:** del 23 al 27 de noviembre V2 mostraba 8 School Tours Scheduled, pero el drilldown solo 7.

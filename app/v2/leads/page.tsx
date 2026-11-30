@@ -59,7 +59,11 @@ export default async function V2MetricLeadsPage({ searchParams }: { searchParams
   // For appointments, show both real dates and explain which one filters the period.
   // No synthetic "milestone date" is used for appointment metrics.
   const periodExplanation =
-    metric === "feedback_booked"
+    metric === "closed"
+      ? tr(locale,
+          "Only observed, non-inferred transitions from a different stage into Closed / Enrolled during the selected period. Initial stage imports are excluded. A stage move is not independently verified enrollment.",
+          "Solo movimientos reales, no inferidos, desde otra etapa hacia Closed / Enrolled durante el periodo. Se excluyen entradas iniciales de importación. Un cambio de etapa no demuestra por sí solo inscripción confirmada.")
+      : metric === "feedback_booked"
       ? tr(locale,
           "Retroalimentación appointments BOOKED within the selected period (Mérida). Visit dates may be different.",
           "Citas de Retroalimentación AGENDADAS dentro del periodo (Mérida); pueden realizarse en otra fecha.")

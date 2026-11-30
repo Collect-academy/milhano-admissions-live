@@ -19,6 +19,7 @@
 - Los KPIs de citas pueden incluir reservas sin opportunity vinculada. El drilldown no debe ocultarlas por un INNER JOIN: mostrar appointment_id y contact_id sin inventar nombre o fecha de ingreso, y nunca eliminar una cita solo por estar unmatched.
 - School Tour Scheduled usa su calendario oficial. **Pasadía y Retroalimentación tienen indicadores Booked/Scheduled/Attended separados por calendar_id**; aunque GHL etiquete Retroalimentación como trial_day, nunca agregarla a Pasadía en V2/Agentes. No cambiar las citas originales ni la lógica de n8n para clasificar reportes.
 - No confundir «Booked» (fecha creada) con «Scheduled» (fecha de la visita), ni «Attended» (outcome positivo por fecha programada).
+- **Closed no admite entradas iniciales de stage**: exigir `stage_change` real, válido, no inferido, con `from_stage` diferente de `to_stage`. Usar `milhano_get_verified_closed_events_v1` para el KPI automático y su drilldown. Un cambio a Closed/Enrolled no equivale necesariamente a `status=won` ni inscripción escolar comprobada.
 - No inventar llamadas WhatsApp humanas. Stage_change real o booking son evidencia de gestión como límite superior.
 - GHL/n8n/ElevenLabs/WhatsApp Calling de Sofía NO deben romperse ni migrarse por un cambio de dashboard. Evaluar cualquier operación que pueda tener efectos indirectos.
 - Evitar SQL DROP/ALTER destructivo, GRANT público, cambios a policy/RLS o cron sin prueba de dependencias y aprobación.

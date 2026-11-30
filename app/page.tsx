@@ -112,6 +112,11 @@ export default async function AdmissionsV2Page({ searchParams }: { searchParams:
     "Attended Retroalimentación appointments whose scheduled date is inside the selected period.",
     "Citas asistidas de Retroalimentación cuya fecha programada está dentro del periodo.",
   );
+  const closedTooltip = tr(
+    locale,
+    "Closed counts only observed, non-inferred moves from another stage into Closed / Enrolled during this period. An initial stage entry does not count. This measures a stage transition, not independently verified enrollment or Won status.",
+    "Closed cuenta solo movimientos reales, no inferidos, desde otra etapa a Closed / Enrolled dentro del periodo. Entrar inicialmente a ese stage no cuenta. Mide una transición de etapa, no una inscripción o estado Won confirmado.",
+  );
   const cascadeTooltips = {
     responded_leads: responseTooltip,
     school_tours_booked: tourBookingTooltip,
@@ -121,6 +126,7 @@ export default async function AdmissionsV2Page({ searchParams }: { searchParams:
     feedback_booked: feedbackBookingTooltip,
     feedback_scheduled: feedbackScheduledTooltip,
     feedback_attended: feedbackAttendedTooltip,
+    closed: closedTooltip,
   };
 
   const generalConversionMetrics = [
@@ -211,6 +217,7 @@ export default async function AdmissionsV2Page({ searchParams }: { searchParams:
             feedback_booked: feedbackBookingTooltip,
             feedback_scheduled: feedbackScheduledTooltip,
             feedback_attended: feedbackAttendedTooltip,
+            closed: closedTooltip,
           }}
           range={range}
           metricSubtexts={{
