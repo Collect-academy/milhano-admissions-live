@@ -2,6 +2,10 @@
 
 Registro obligatorio y acumulativo. **Cada commit que cambie comportamiento, datos, SQL, seguridad, integraciones o interfaz debe agregar una entrada**. No borrar entradas anteriores. Versiones antiguas en docs/MILHANO_PROJECT_NOTES.md y CAMBIOS_* son antecedentes, no estado actual.
 
+## 2026-12-01 — Pasadía: horario CRM 07:00–07:30
+
+- Administración aclara que el calendario GHL comienza a las 07:00. Las 06:45 son la hora de llegada al campus, no el inicio de una nueva cita GHL. Backend traduce fecha local de la reserva al slot 07:00–07:30; validación de respuesta exige ese horario. Las citas históricas de 06:45–07:15 se reconocen solo al verificar/conciliar con identidad exacta o vínculo explícito; no se modifican ni se crean copias. Sin cambios de SQL, QR, retro, n8n ni calendario de GHL. La disponibilidad real del host puede variar; se conserva política de cupos SQL para pasadías simultáneas ya aprobada. Prueba real pendiente.
+
 ## 2026-12-01 — Pasadía: responsable explícito y diagnóstico HTTP 422
 
 - Incidencia: primer envío de Nicolás rechazado con HTTP 422; reserva local intacta y GET de GHL confirma que no hay cita para su contacto. El cuerpo anterior del error no se conservó, por lo que no se puede afirmar la causa exacta. GET del calendario oficial confirmó round_robin con un único host seleccionado y 06:45 fuera de free-slots; el alta manual existente usa ese host y 06:45–07:15.

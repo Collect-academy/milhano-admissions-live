@@ -33,12 +33,23 @@ const isActive=(a:Obj)=>!a.deleted&&!["cancelled","canceled","invalid","noshow",
 const isConfirmed=(a:Obj)=>isActive(a)&&["confirmed","showed","completed"].includes(String(a.appointmentStatus??"").toLowerCase());
 const eventObject=(d:Obj)=>d.appointment??d.event??d;
 const sameTime=(a:Obj,c:Obj)=>Date.parse(a.startTime)===Date.parse(c.start_at)&&Date.parse(a.endTime)===Date.parse(c.end_at);
-function exact(a:Obj,c:Obj,kind:Kind){return sameTime(a,c)&&(norm(a.title)===norm(title(kind,c.child,c.grade))||String(a.description??"").includes("Referencia "+c.reference));}
+// Legacy trials booked before this change were 06:45–07:15; accept only
+// the same day and duration, and still require exact identity or explicit link.
+function existingTime(a:Obj,c:Obj,kind:Kind){
+ return sameTime(a,c)||(kind==="trial"&&Date.parse(a.startTime)===Date.parse(c.date+"T06:45:00-06:00")&&Date.parse(a.endTime)===Date.parse(c.date+"T07:15:00-06:00"));
+}
+function exact(a:Obj,c:Obj,kind:Kind){return existingTime(a,c,kind)&&(norm(a.title)===norm(title(kind,c.child,c.grade))||String(a.description??"").includes("Referencia "+c.reference));}
 export async function synchronizeQrAppointment(kind:Kind,id:string,mode:"auto"|"sync"|"verify"|"link",actor:string|null=null,extra:Obj={}){
  const db=createSupabaseAdmin();
  const {data:c,error}=await db.rpc("milhano_oh_appointment_sync_v1",{p_action:"claim",p_payload:{type:kind,id,mode,request_id:extra.request_id,start_at:extra.start_at},p_actor:actor});
  if(error)throw new Error("No se pudo reclamar la reserva.");
  if(!c?.claimed)return {ok:false,error:c?.error??"No se pudo reclamar la reserva."};
+ // SQL claim carries the old arrival-based window. The date is authoritative;
+ // translate to the CRM slot here without altering the local QR reservation.
+ if(kind==="trial"){
+  c.start_at=c.date+"T07:00:00-06:00";
+  c.end_at=c.date+"T07:30:00-06:00";
+ }
  async function finish(state:string,detail:string,appointment_id?:string){
   const {data,error}=await db.rpc("milhano_oh_appointment_sync_v1",{p_action:"finish",p_payload:{type:kind,id,nonce:c.nonce,state,detail,appointment_id},p_actor:null});
   if(error||!data?.ok)return {ok:false,error:"Resultado no guardado. Verifica GHL antes de reintentar.",state:"review"};
@@ -57,7 +68,7 @@ export async function synchronizeQrAppointment(kind:Kind,id:string,mode:"auto"|"
    const aid=String(c.existing_id??extra.appointment_id??"");
    if(!/^[A-Za-z0-9_-]{5,150}$/.test(aid))return await finish("review","ID de cita inválido.");
    const a=eventObject(await request(token,"/calendars/events/appointments/"+encodeURIComponent(aid)));
-   if(a.id!==aid||!matchesContact(a)||!sameTime(a,c)||!isConfirmed(a))return await finish("review","Cita existente no coincide en calendario, contacto, fecha, horario o estado.");
+   if(a.id!==aid||!matchesContact(a)||!existingTime(a,c,kind)||!isConfirmed(a))return await finish("review","Cita existente no coincide en calendario, contacto, fecha, horario o estado.");
    return await finish("confirmed","Cita existente verificada; no se creó otra.",aid);
   }
   const from=Date.parse("2026-12-01T00:00:00-06:00"),to=Date.parse("2027-02-01T00:00:00-06:00");
@@ -83,15 +94,15 @@ export async function synchronizeQrAppointment(kind:Kind,id:string,mode:"auto"|"
   }
   const trialFields:Obj={};
   if(kind==="trial"){
-   // Pasadía is a round-robin calendar. 06:45 is an intentional out-of-slot
-   // start and multiple grades can visit simultaneously; SQL owns capacity.
+   // Pasadía opens at 07:00; arrival at campus is 06:45.
+   // Multiple grades can visit simultaneously; SQL owns capacity.
    // Assign the one verified selected calendar host explicitly.
    const raw=await request(token,"/calendars/"+calendarId);
    const calendar=raw.calendar??raw;
    const hosts=Array.isArray(calendar.teamMembers)?calendar.teamMembers.filter((m:Obj)=>m.selected===true&&typeof m.userId==="string"&&m.userId):[];
    if(calendar.id!==calendarId||calendar.calendarType!=="round_robin"||calendar.isActive===false||hosts.length!==1)return await finish("failed","Configuración del calendario Pasadía cambió: revisar responsable antes de crear la cita.");
    trialFields.assignedUserId=hosts[0].userId;
-   const start=c.date+"T06:45:00-06:00",end=c.date+"T07:15:00-06:00";
+   const start=c.date+"T07:00:00-06:00",end=c.date+"T07:30:00-06:00";
    if(Date.parse(start)!==Date.parse(c.start_at)||Date.parse(end)!==Date.parse(c.end_at))return await finish("failed","Fecha/hora local no coincide con la reserva.");
    trialFields.startTime=start;trialFields.endTime=end;
   }
