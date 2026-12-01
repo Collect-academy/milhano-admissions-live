@@ -2,6 +2,11 @@
 
 Registro obligatorio y acumulativo. **Cada commit que cambie comportamiento, datos, SQL, seguridad, integraciones o interfaz debe agregar una entrada**. No borrar entradas anteriores. Versiones antiguas en docs/MILHANO_PROJECT_NOTES.md y CAMBIOS_* son antecedentes, no estado actual.
 
+## 2026-12-01 — Pasadía: regla definitiva 06:45 y visitas simultáneas
+
+- Administración confirma que el reminder usa la hora de cita: todas las nuevas Pasadías GHL deben ser 06:45–07:15; Google Calendar conserva 07:00–14:00 FREE. La visita escolar admite empalmes. Se vuelve al horario del claim SQL, se conserva el host explícito y se activa ignoreFreeSlotValidation/ignoreDateRange solo en Pasadía (cupo y fechas autorizadas siguen en SQL). Retro no cambia.
+- Conciliación admite citas 07:00–07:30 ya existentes para no duplicarlas; no modifica sus horarios automáticamente. Verificar GHL en revisión sin cita propia ni ambigua habilita nuevo intento individual, nunca crea durante verificación. Revisión ambigua permanece bloqueada. No altas ni reminders durante deploy. Pendiente prueba real de dos hermanos simultáneos; CI en PR.
+
 ## 2026-12-01 — Pasadía: horario CRM 07:00–07:30
 
 - Administración aclara que el calendario GHL comienza a las 07:00. Las 06:45 son la hora de llegada al campus, no el inicio de una nueva cita GHL. Backend traduce fecha local de la reserva al slot 07:00–07:30; validación de respuesta exige ese horario. Las citas históricas de 06:45–07:15 se reconocen solo al verificar/conciliar con identidad exacta o vínculo explícito; no se modifican ni se crean copias. Sin cambios de SQL, QR, retro, n8n ni calendario de GHL. La disponibilidad real del host puede variar; se conserva política de cupos SQL para pasadías simultáneas ya aprobada. Prueba real pendiente.
