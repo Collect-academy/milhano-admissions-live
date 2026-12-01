@@ -6,10 +6,22 @@ const locationId="ZzRtp9n8n76ARy99VzJc";
 const calendars={trial:"a0bvCaXgCdVwSrgPELza",feedback:"Vkw8NTh2ag1QyEzu962b"} as const;
 type Kind=keyof typeof calendars;
 type Obj=Record<string,any>;
-class GhlError extends Error{constructor(public status:number){super("GHL HTTP "+status);}}
+class GhlError extends Error{constructor(public status:number,detail:string){super(detail);}}
+async function providerError(r:Response,operation:string){
+ // Only known field/category names and a validated trace ID leave this helper.
+ // Do not return arbitrary provider text, payloads, credentials or contact data.
+ let data:Obj={};
+ try{data=await r.json();}catch{/* non-JSON response */}
+ const message=[data?.message,data?.error,data?.errors].flat(2).map(x=>typeof x==="string"?x:typeof x?.message==="string"?x.message:"").join(" ");
+ const fields=["assignedUserId","calendarId","locationId","contactId","startTime","endTime","appointmentStatus","ignoreFreeSlotValidation","ignoreDateRange","meetingLocationId","meetingLocationType","title","description","toNotify"].filter(k=>new RegExp("\\b"+k+"\\b","i").test(message));
+ const categories:Array<[RegExp,string]>=[[/already exists|duplicate|already booked/i,"cita duplicada"],[/time slot|free slot|availability|not available|outside.*hours|working hours/i,"horario/disponibilidad"],[/assigned.?user|team member|host/i,"responsable"],[/date range|minimum scheduling notice/i,"rango de fechas"],[/permission|forbidden|scope|unauthorized/i,"permisos"],[/required|must be|should not be empty|invalid|validation/i,"validación de datos"]];
+ const reasons=categories.filter(([pattern])=>pattern.test(message)).map(([,label])=>label);
+ const trace=typeof data?.traceId==="string"&&/^[a-f0-9-]{16,64}$/i.test(data.traceId)?data.traceId:"";
+ return ["GHL HTTP "+r.status+" ("+operation+")",fields.length?"campos: "+fields.join(", "):"",reasons.length?reasons.join(", "):"",trace?"trace: "+trace:""].filter(Boolean).join(" · ").slice(0,290);
+}
 async function request(token:string,path:string,body?:Obj){
  const r=await fetch("https://services.leadconnectorhq.com"+path,{method:body?"POST":"GET",headers:{Authorization:"Bearer "+token,Version:body?"v3":"2021-07-28","Content-Type":"application/json",Accept:"application/json"},body:body?JSON.stringify(body):undefined,cache:"no-store",redirect:"error",signal:AbortSignal.timeout(7000)});
- if(!r.ok)throw new GhlError(r.status);
+ if(!r.ok)throw new GhlError(r.status,await providerError(r,body?"crear cita":path.includes("/free-slots")?"consultar cupos":path.startsWith("/calendars/events")?"consultar citas":"consultar calendario"));
  return await r.json() as Obj;
 }
 function title(kind:Kind,child:string,grade:string){
@@ -21,12 +33,23 @@ const isActive=(a:Obj)=>!a.deleted&&!["cancelled","canceled","invalid","noshow",
 const isConfirmed=(a:Obj)=>isActive(a)&&["confirmed","showed","completed"].includes(String(a.appointmentStatus??"").toLowerCase());
 const eventObject=(d:Obj)=>d.appointment??d.event??d;
 const sameTime=(a:Obj,c:Obj)=>Date.parse(a.startTime)===Date.parse(c.start_at)&&Date.parse(a.endTime)===Date.parse(c.end_at);
-function exact(a:Obj,c:Obj,kind:Kind){return sameTime(a,c)&&(norm(a.title)===norm(title(kind,c.child,c.grade))||String(a.description??"").includes("Referencia "+c.reference));}
+// Legacy trials booked before this change were 06:45–07:15; accept only
+// the same day and duration, and still require exact identity or explicit link.
+function existingTime(a:Obj,c:Obj,kind:Kind){
+ return sameTime(a,c)||(kind==="trial"&&Date.parse(a.startTime)===Date.parse(c.date+"T06:45:00-06:00")&&Date.parse(a.endTime)===Date.parse(c.date+"T07:15:00-06:00"));
+}
+function exact(a:Obj,c:Obj,kind:Kind){return existingTime(a,c,kind)&&(norm(a.title)===norm(title(kind,c.child,c.grade))||String(a.description??"").includes("Referencia "+c.reference));}
 export async function synchronizeQrAppointment(kind:Kind,id:string,mode:"auto"|"sync"|"verify"|"link",actor:string|null=null,extra:Obj={}){
  const db=createSupabaseAdmin();
  const {data:c,error}=await db.rpc("milhano_oh_appointment_sync_v1",{p_action:"claim",p_payload:{type:kind,id,mode,request_id:extra.request_id,start_at:extra.start_at},p_actor:actor});
  if(error)throw new Error("No se pudo reclamar la reserva.");
  if(!c?.claimed)return {ok:false,error:c?.error??"No se pudo reclamar la reserva."};
+ // SQL claim carries the old arrival-based window. The date is authoritative;
+ // translate to the CRM slot here without altering the local QR reservation.
+ if(kind==="trial"){
+  c.start_at=c.date+"T07:00:00-06:00";
+  c.end_at=c.date+"T07:30:00-06:00";
+ }
  async function finish(state:string,detail:string,appointment_id?:string){
   const {data,error}=await db.rpc("milhano_oh_appointment_sync_v1",{p_action:"finish",p_payload:{type:kind,id,nonce:c.nonce,state,detail,appointment_id},p_actor:null});
   if(error||!data?.ok)return {ok:false,error:"Resultado no guardado. Verifica GHL antes de reintentar.",state:"review"};
@@ -45,7 +68,7 @@ export async function synchronizeQrAppointment(kind:Kind,id:string,mode:"auto"|"
    const aid=String(c.existing_id??extra.appointment_id??"");
    if(!/^[A-Za-z0-9_-]{5,150}$/.test(aid))return await finish("review","ID de cita inválido.");
    const a=eventObject(await request(token,"/calendars/events/appointments/"+encodeURIComponent(aid)));
-   if(a.id!==aid||!matchesContact(a)||!sameTime(a,c)||!isConfirmed(a))return await finish("review","Cita existente no coincide en calendario, contacto, fecha, horario o estado.");
+   if(a.id!==aid||!matchesContact(a)||!existingTime(a,c,kind)||!isConfirmed(a))return await finish("review","Cita existente no coincide en calendario, contacto, fecha, horario o estado.");
    return await finish("confirmed","Cita existente verificada; no se creó otra.",aid);
   }
   const from=Date.parse("2026-12-01T00:00:00-06:00"),to=Date.parse("2027-02-01T00:00:00-06:00");
@@ -69,8 +92,22 @@ export async function synchronizeQrAppointment(kind:Kind,id:string,mode:"auto"|"
    const days=await feedbackSlots(token,[c.date]);
    if(!days.some(d=>d.slots.some(s=>Date.parse(s.start_at)===Date.parse(c.start_at))))return await finish("failed","Horario no disponible en GHL.");
   }
+  const trialFields:Obj={};
+  if(kind==="trial"){
+   // Pasadía opens at 07:00; arrival at campus is 06:45.
+   // Multiple grades can visit simultaneously; SQL owns capacity.
+   // Assign the one verified selected calendar host explicitly.
+   const raw=await request(token,"/calendars/"+calendarId);
+   const calendar=raw.calendar??raw;
+   const hosts=Array.isArray(calendar.teamMembers)?calendar.teamMembers.filter((m:Obj)=>m.selected===true&&typeof m.userId==="string"&&m.userId):[];
+   if(calendar.id!==calendarId||calendar.calendarType!=="round_robin"||calendar.isActive===false||hosts.length!==1)return await finish("failed","Configuración del calendario Pasadía cambió: revisar responsable antes de crear la cita.");
+   trialFields.assignedUserId=hosts[0].userId;
+   const start=c.date+"T07:00:00-06:00",end=c.date+"T07:30:00-06:00";
+   if(Date.parse(start)!==Date.parse(c.start_at)||Date.parse(end)!==Date.parse(c.end_at))return await finish("failed","Fecha/hora local no coincide con la reserva.");
+   trialFields.startTime=start;trialFields.endTime=end;
+  }
   sent=true;
-  const a=eventObject(await request(token,"/calendars/events/appointments",{calendarId,locationId,contactId:contact.id,startTime:c.start_at,endTime:c.end_at,title:title(kind,c.child,c.grade),description:"Open House 2026 · Referencia "+c.reference,appointmentStatus:"confirmed",ignoreDateRange:false,ignoreFreeSlotValidation:kind==="trial",toNotify:true}));
+  const a=eventObject(await request(token,"/calendars/events/appointments",{calendarId,locationId,contactId:contact.id,startTime:c.start_at,endTime:c.end_at,title:title(kind,c.child,c.grade),description:"Open House 2026 · Referencia "+c.reference,appointmentStatus:"confirmed",ignoreDateRange:false,ignoreFreeSlotValidation:kind==="trial",toNotify:true,...trialFields}));
   if(!a.id||!matchesContact(a)||!sameTime(a,c)||!isConfirmed(a))return await finish("review","GHL no confirmó el resultado. Verifica antes de reintentar.");
   return await finish("confirmed","GHL confirmó la cita.",String(a.id));
  }catch(e){
