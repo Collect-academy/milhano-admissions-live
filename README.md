@@ -74,6 +74,12 @@
 - Un cambio real de etapa es evidencia de movimiento comercial, **no** prueba independiente de inscripción o `status=won`. Para inscripciones confirmadas se requerirá reconciliación adicional con la fuente oficial escolar.
 - Caso verificado: 23–27 nov 2026 pasa de **1 falso Closed a 0**; el caso era una entrada inicial de stage en una oportunidad Open House, sin transición previa. `Manual EOD` no se toca.
 
+## Registros sin oportunidad en el desglose
+
+Cuando cualquier fila de `/v2/leads` no tenga `ghl_opportunity_id`, Pipeline indica **«No tiene oportunidad»** (en lugar de guion/una etiqueta de pipeline inventada). Contacto muestra el nombre si existe y, en todo caso, el ID de contacto GHL disponible, facilitando su auditoría. Si no hay identidad recuperable, se muestra **«Contacto no identificado»**. La ausencia de opportunity no es prueba de test y no autoriza borrar registros.
+
+Este aviso opera **sobre las filas presentes** en el desglose; no cambia la definición ni el conteo de scorecards. Algunos modelos heredados excluyen citas sin oportunidad antes de construir la tabla; corregir esa diferencia exige revisar métricas y denominadores como tarea separada.
+
 ## Desarrollo y despliegue
 
 1. Trabajar desde HEAD de main y comparar con cambios externos. Nunca aplicar un ZIP viejo encima de main.

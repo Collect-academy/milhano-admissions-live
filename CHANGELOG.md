@@ -2,6 +2,15 @@
 
 Registro obligatorio y acumulativo. **Cada commit que cambie comportamiento, datos, SQL, seguridad, integraciones o interfaz debe agregar una entrada**. No borrar entradas anteriores. Versiones antiguas en docs/MILHANO_PROJECT_NOTES.md y CAMBIOS_* son antecedentes, no estado actual.
 
+## 2026-11-30 — V2: visibilidad explícita de contactos sin opportunity
+
+- **Necesidad:** evitar que los registros sin oportunidad parezcan leads normales o que una columna Pipeline vacía obligue a investigar por qué faltan datos.
+- **UI:** en `/v2/leads`, cualquier fila que llegue sin `ghl_opportunity_id` muestra en **Pipeline** el texto exacto **«No tiene oportunidad»**. En **Contacto** muestra el nombre si existe y siempre el **ID de contacto GHL** cuando está disponible; si no hay nombre pero sí ID, se etiqueta «Contacto GHL»; si no existe ninguno, «Contacto no identificado».
+- **Contexto:** el aviso sobre citas sin oportunidad se muestra para cualquier scorecard cuyo desglose las incluya, no solo School Tour Scheduled. La oportunidad no se inventa ni se enlaza a una ruta inexistente; se mantiene appointment_id y toda la información histórica recibida.
+- **Cambio acotado:** solo `app/v2/leads/page.tsx`, documentación README/AGENTS/CHANGELOG. No cambios a SQL, KPIs, Closed, GHL, n8n, Sofía, EOD o Agentes.
+- **Observación de calidad a 30 nov:** `vw_milhano_appointment_events_v22` contiene 4 School Tours y 1 Pasadía sin `metric_opportunity_id`; algunos siguen fuera de los desgloses heredados porque el SQL del KPI exige oportunidad. Esa discrepancia es **de alcance distinto** y no se recontabiliza aquí.
+- **Pruebas:** CI TypeScript + build y Vercel Preview/producción por confirmar al momento del PR; inspección de row orphan y fila con opportunity; rollback por revert de frontend.
+
 ## 2026-11-30 — V2: Closed excluye stage_entry inicial y muestra solo movimientos reales
 
 - **Incidencia:** para el 23–27 de noviembre Closed mostraba 1 aun sin un cierre real de etapa.
