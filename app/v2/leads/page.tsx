@@ -127,11 +127,11 @@ export default async function V2MetricLeadsPage({ searchParams }: { searchParams
         </Link>
       </div>
       {showContactTiming ? <p className="panel-note">{tr(locale,"First management is the earliest observable stage change, booked appointment or manual outbound message. ≤ is an upper bound, not the exact call time. Initial imported stages are excluded.","Primera gestión = primer cambio real de stage, cita creada o mensaje manual. ≤ indica límite superior, no hora exacta de la llamada. No se cuentan stages iniciales importados.")}</p> : null}
-      {metric === "school_tours_scheduled" && leads.some((lead) => !lead.ghl_opportunity_id) ? (
+      {leads.some((lead) => !lead.ghl_opportunity_id) ? (
         <p className="panel-note">
           {tr(locale,
-            "Appointments without a linked GHL opportunity are included in the Scheduled total and shown below. Their lead identity must be checked in GHL using the contact and appointment IDs; they are not automatically tests.",
-            "Las citas sin opportunity vinculada cuentan en Scheduled y se muestran abajo. Se debe verificar su identidad en GHL con los IDs de contacto y cita; no se consideran pruebas automáticamente.")}
+            "Rows without a linked opportunity are identified by their GHL contact ID and show Pipeline: No tiene oportunidad. Check their identity in GHL; do not assume they are tests.",
+            "Los registros sin opportunity vinculada se identifican con su contacto o ID de GHL y muestran Pipeline: No tiene oportunidad. Verifica su identidad en GHL; no se asume que sean pruebas.")}
         </p>
       ) : null}
       <section className="panel">
@@ -168,7 +168,16 @@ export default async function V2MetricLeadsPage({ searchParams }: { searchParams
                       ? <small style={{ display: "block", marginTop: 4 }}><Link href={`/analisis-leads/${encodeURIComponent(lead.ghl_opportunity_id)}`}>{tr(locale, "Lead timing →", "Tiempos del lead →")}</Link></small>
                       : <small style={{ display: "block", marginTop: 4 }}>{tr(locale, "Unmatched GHL contact", "Contacto GHL sin vincular")}</small>}
                   </td>
-                  <td>{lead.contact_name ?? (!lead.ghl_opportunity_id && lead.ghl_contact_id ? `GHL ID: ${lead.ghl_contact_id}` : "—")}</td>
+                  <td>
+                    {lead.contact_name?.trim()
+                      ? <strong>{lead.contact_name}</strong>
+                      : !lead.ghl_opportunity_id
+                        ? <strong>{lead.ghl_contact_id ? "Contacto GHL" : "Contacto no identificado"}</strong>
+                        : "—"}
+                    {!lead.ghl_opportunity_id && lead.ghl_contact_id
+                      ? <small style={{ display: "block", marginTop: 4 }}>ID GHL: <strong>{lead.ghl_contact_id}</strong></small>
+                      : null}
+                  </td>
                   {eventMetric ? <td>{lead.metric_title ?? metricLabel(metric, locale)}{lead.metric_event_id ? <small style={{ display: "block", opacity: 0.65 }}>{lead.metric_event_id}</small> : null}</td> : null}
                   {appointmentMetric ? <td>{formatMeridaDateTime(lead.appointment_booked_at, locale)}</td> : null}
                   {appointmentMetric ? <td><strong>{formatMeridaDateTime(lead.appointment_scheduled_at, locale)}</strong></td> : null}
@@ -177,7 +186,11 @@ export default async function V2MetricLeadsPage({ searchParams }: { searchParams
                   {showContactTiming ? <td><strong>{managementElapsed(lead.lead_at,managementByOpportunity.get(lead.ghl_opportunity_id))}</strong></td> : null}
                   {showContactTiming ? <td>{managementByOpportunity.has(lead.ghl_opportunity_id) ? managementByOpportunity.get(lead.ghl_opportunity_id)?.real_stage_followup_count ?? 0 : "—"}</td> : null}
                   <td>{lead.operational_owner ?? "—"}</td>
-                  <td>{lead.pipeline_name ?? lead.current_pipeline_role ?? "—"}</td>
+                  <td>
+                    {!lead.ghl_opportunity_id
+                      ? <strong style={{ color: "#b45309" }}>No tiene oportunidad</strong>
+                      : lead.pipeline_name ?? lead.current_pipeline_role ?? "—"}
+                  </td>
                   <td>{lead.current_stage ?? "—"}</td>
                   <td>{lead.opportunity_status ?? "—"}{lead.lost_reason ? ` · ${lead.lost_reason}` : ""}</td>
                   <td>{lead.source ?? "—"}</td>
