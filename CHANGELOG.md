@@ -2,6 +2,10 @@
 
 Registro obligatorio y acumulativo. **Cada commit que cambie comportamiento, datos, SQL, seguridad, integraciones o interfaz debe agregar una entrada**. No borrar entradas anteriores. Versiones antiguas en docs/MILHANO_PROJECT_NOTES.md y CAMBIOS_* son antecedentes, no estado actual.
 
+## 2026-12-01 — Open House: agendas QR con sincronización GHL manual/automática
+
+- Añade RPC claim/finish, estados/ID de GHL, verificación, vínculo manual y alta automática Pasadía; Retro conserva disponibilidad real y activa notificaciones/workflows en nuevas altas. Agendas privadas con acciones admin por fila y enlaces cruzados. Mantiene QR, horario, cupos y dedupe, sin cambios de métricas/Sofía/n8n. Las citas existentes se concilian, no se recrean. No backfill. Prueba estática y CI pendientes; migración aditiva antes del despliegue. Rollback: revertir app; conservar columnas e IDs y revisar citas ya creadas, no borrarlas.
+
 ## 2026-11-30 — V2: visibilidad explícita de contactos sin opportunity
 
 - **Necesidad:** evitar que los registros sin oportunidad parezcan leads normales o que una columna Pipeline vacía obligue a investigar por qué faltan datos.

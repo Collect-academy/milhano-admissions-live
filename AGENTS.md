@@ -51,3 +51,5 @@
 - El monitor de calidad puede reportar «unknown stage» muy por encima del número de stages no mapeados al cruzar IDs; investigar la definición del chequeo antes de reparar datos.
 - No asumir que JSON de n8n con active:false implica que en producción está inactivo.
 - La BD y repo son verificables, pero n8n activo, ElevenLabs y UI autenticada requieren verificación aparte.
+
+- Open House: reservas QR y sincronización GHL solo backend server-only. Respetar cupos de grado, referencias únicas, conciliación explícita, acceso admin y ausencia de reenvíos ambiguos. `toNotify:true` en altas nuevas para automations; no disparar reminders al vincular citas existentes. No cancelar localmente una pasadía vinculada/ambigua.
