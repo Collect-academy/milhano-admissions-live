@@ -2,6 +2,12 @@
 
 Registro obligatorio y acumulativo. **Cada commit que cambie comportamiento, datos, SQL, seguridad, integraciones o interfaz debe agregar una entrada**. No borrar entradas anteriores. Versiones antiguas en docs/MILHANO_PROJECT_NOTES.md y CAMBIOS_* son antecedentes, no estado actual.
 
+## 2026-12-01 — Pasadía: responsable explícito y diagnóstico HTTP 422
+
+- Incidencia: primer envío de Nicolás rechazado con HTTP 422; reserva local intacta y GET de GHL confirma que no hay cita para su contacto. El cuerpo anterior del error no se conservó, por lo que no se puede afirmar la causa exacta. GET del calendario oficial confirmó round_robin con un único host seleccionado y 06:45 fuera de free-slots; el alta manual existente usa ese host y 06:45–07:15.
+- Ajuste: leer configuración real antes del POST Pasadía, validar único responsable seleccionado, enviar assignedUserId y offset explícito de Mérida. Preservar cupos locales, ignoreFreeSlotValidation solo para Pasadía, toNotify y deduplicación; no cambiar calendarios, retroalimentaciones, SQL, n8n ni Sofía. Errores HTTP incluyen operación, campos/categorías reconocidos y trace ID validado; no se registra cuerpo completo ni datos de contacto.
+- Pruebas: GET de calendario/cupos/citas y revisión de payload; CI y prueba real individual pendientes. Rollback: revertir commit. No altas durante el despliegue.
+
 ## 2026-12-01 — Open House: agendas QR con sincronización GHL manual/automática
 
 - Añade RPC claim/finish, estados/ID de GHL, verificación, vínculo manual y alta automática Pasadía; Retro conserva disponibilidad real y activa notificaciones/workflows en nuevas altas. Agendas privadas con acciones admin por fila y enlaces cruzados. Mantiene QR, horario, cupos y dedupe, sin cambios de métricas/Sofía/n8n. Las citas existentes se concilian, no se recrean. No backfill. Prueba estática y CI pendientes; migración aditiva antes del despliegue. Rollback: revertir app; conservar columnas e IDs y revisar citas ya creadas, no borrarlas.
