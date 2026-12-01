@@ -33,7 +33,7 @@ export async function feedbackContact(token:string,claim:Obj){
  return matches.length===1&&!d.nextCursor?matches[0]:null;
 }
 export async function createFeedbackAppointment(token:string,claim:Obj,contact:Obj){
- const body={calendarId,locationId,contactId:contact.id,startTime:claim.start_at,endTime:claim.end_at,title:("Retroalimentación — "+claim.child+" | "+claim.grade).slice(0,150),description:"Open House 2026 · Referencia "+claim.reference,appointmentStatus:"confirmed",ignoreDateRange:false,ignoreFreeSlotValidation:false,toNotify:false};
+ const body={calendarId,locationId,contactId:contact.id,startTime:claim.start_at,endTime:claim.end_at,title:("Retroalimentación — "+claim.child+" | "+claim.grade).slice(0,150),description:"Open House 2026 · Referencia "+claim.reference,appointmentStatus:"confirmed",ignoreDateRange:false,ignoreFreeSlotValidation:false,toNotify:true};
  const data=await request(token,"/calendars/events/appointments",body,"v3");const a=data.appointment??data.event??data;
  if(!a.id||a.calendarId!==calendarId||a.contactId!==contact.id||Date.parse(a.startTime)!==Date.parse(claim.start_at)||Date.parse(a.endTime)!==Date.parse(claim.end_at)||!["confirmed","new"].includes(a.appointmentStatus))throw new Error("Unverified appointment");
  return String(a.id);

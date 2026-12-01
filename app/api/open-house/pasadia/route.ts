@@ -1,10 +1,12 @@
-import {NextResponse} from "next/server";
+import {NextResponse,after} from "next/server";
+import {synchronizeQrAppointment} from "@/lib/open-house-appointment-sync";
 import {rateBucket} from "@/lib/open-house";
 import {trial} from "@/lib/open-house-trial";
 import {createSupabaseAdmin} from "@/lib/supabase-admin";
 import {verifiedFamily} from "@/lib/open-house-session";
 import {randomUUID} from "node:crypto";
 export const dynamic="force-dynamic";
+export const maxDuration=60;
 export async function POST(request:Request){
  try{
   const origin=request.headers.get("origin");if(origin&&new URL(origin).host!==new URL(request.url).host)return NextResponse.json({error:"Solicitud no válida."},{status:403});
@@ -24,6 +26,7 @@ export async function POST(request:Request){
   }else d=await trial(b.action,payload);
   if(d.error==="La fecha no está disponible. Elige otra.")d.code="date_unavailable";
   if(b.action==="availability"&&!d.error)d.request_id=randomUUID();
+  if(b.action==="book"&&d.ok&&!d.already){const id=String(d.reference),request_id=String(payload.request_id);after(async()=>{try{await synchronizeQrAppointment("trial",id,"auto",null,{request_id});}catch{/* local reservation remains visible for admin */}});d.sync_state="pending";}
   return NextResponse.json(d,{status:d.error?(d.code==="rate"?429:400):200,headers:{"Cache-Control":"no-store"}});
  }catch{return NextResponse.json({error:"No se pudo conectar. Intenta de nuevo o acércate a admisiones."},{status:503});}
 }
