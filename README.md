@@ -21,7 +21,7 @@
 
 ## Reinscripciones 2027–2028
 
-Reinscripciones 2027–2028: /reinscripcion (público, código familiar Halloween), /api/reinscripcion/familia (sesión HttpOnly, rate limit, server-only), /reinscripciones (roles admin/viewer). 67 familias, 81 alumnos, una respuesta vigente por familia con historial. Esquema privado reenrollment_family y RPC milhano_reenroll_family_v1 solo service_role. Padrón privado, no datos personales en GitHub. Sin cron, n8n, GHL, Cometa API ni firma electrónica. Menú sin prefetch para esta ruta. El interruptor settings.enabled permite cierre inmediato; rollback frontend por revert. No contar intención como pago. Prueba inicial de interfaz a cargo del usuario; pruebas SQL transaccionales de login, decisiones, reconocimiento y deduplicación aprobadas.
+Reinscripciones 2027–2028: /reinscripcion (público, código familiar Halloween), /api/reinscripcion/familia (sesión HttpOnly, rate limit, server-only), /alumnos/encuestas/reinscripcion-anticipada (roles admin/viewer y acceso Alumnos). 67 familias, 81 alumnos, una respuesta vigente por familia con historial. Esquema privado reenrollment_family y RPC milhano_reenroll_family_v1 solo service_role. Padrón privado, no datos personales en GitHub. Sin cron, n8n, GHL, Cometa API ni firma electrónica. Menú sin prefetch para esta ruta. El interruptor settings.enabled permite cierre inmediato; rollback frontend por revert. No contar intención como pago. Prueba inicial de interfaz a cargo del usuario; pruebas SQL transaccionales de login, decisiones, reconocimiento y deduplicación aprobadas.
 
 ## Navegación del producto
 
@@ -141,3 +141,8 @@ Este aviso opera **sobre las filas presentes** en el desglose; no cambia la defi
 ## Navegación, campañas y Billing Center (2026-12-02)
 
 El PR de reorganización conserva todas las rutas anteriores. `/campanas` es analítica de cohortes de eventos, no las campañas de dispatch de Sofía; `/pipeline` conserva detalle y export. `/billing-center` es un directorio privado por empresa (admin con Auth individual), no un libro contable. El catálogo y los vínculos de oportunidades son datos privados en Supabase; no deben publicarse en GitHub. Ver docs/ARCHITECTURE.md y CHANGELOG.md para cobertura, seguridad y rollback.
+
+
+### Encuestas — 2026-12-02
+
+Alumnos → Encuestas (`/alumnos/encuestas`) → Encuesta de reinscripción anticipada (`/alumnos/encuestas/reinscripcion-anticipada`). Exportación CSV/XLSX desde `/api/alumnos/encuestas/reinscripcion-anticipada/export?format=csv|xlsx&status=all|early|later|no|unsure|unanswered`. Requiere rol admin/viewer y acceso al módulo Alumnos. Sin códigos familiares, sin cron, sin consulta del catálogo. El formulario público `/reinscripcion` no cambia.
