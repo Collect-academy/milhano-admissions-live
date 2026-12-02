@@ -195,4 +195,9 @@ Estado observado el 2026-11-23:
 
 ## Reinscripción familiar (2026-12-02)
 
-Reinscripciones 2027–2028: /reinscripcion (público, código familiar Halloween), /api/reinscripcion/familia (sesión HttpOnly, rate limit, server-only), /reinscripciones (roles admin/viewer). 67 familias, 81 alumnos, una respuesta vigente por familia con historial. Esquema privado reenrollment_family y RPC milhano_reenroll_family_v1 solo service_role. Padrón privado, no datos personales en GitHub. Sin cron, n8n, GHL, Cometa API ni firma electrónica. Menú sin prefetch para esta ruta. El interruptor settings.enabled permite cierre inmediato; rollback frontend por revert. No contar intención como pago. Prueba inicial de interfaz a cargo del usuario; pruebas SQL transaccionales de login, decisiones, reconocimiento y deduplicación aprobadas.
+Reinscripciones 2027–2028: /reinscripcion (público, código familiar Halloween), /api/reinscripcion/familia (sesión HttpOnly, rate limit, server-only), /alumnos/encuestas/reinscripcion-anticipada (roles admin/viewer y acceso Alumnos). 67 familias, 81 alumnos, una respuesta vigente por familia con historial. Esquema privado reenrollment_family y RPC milhano_reenroll_family_v1 solo service_role. Padrón privado, no datos personales en GitHub. Sin cron, n8n, GHL, Cometa API ni firma electrónica. Menú sin prefetch para esta ruta. El interruptor settings.enabled permite cierre inmediato; rollback frontend por revert. No contar intención como pago. Prueba inicial de interfaz a cargo del usuario; pruebas SQL transaccionales de login, decisiones, reconocimiento y deduplicación aprobadas.
+
+
+### Encuestas — 2026-12-02
+
+Alumnos → Encuestas (`/alumnos/encuestas`) → Encuesta de reinscripción anticipada (`/alumnos/encuestas/reinscripcion-anticipada`). Exportación CSV/XLSX desde `/api/alumnos/encuestas/reinscripcion-anticipada/export?format=csv|xlsx&status=all|early|later|no|unsure|unanswered`. Requiere rol admin/viewer y acceso al módulo Alumnos. Sin códigos familiares, sin cron, sin consulta del catálogo. El formulario público `/reinscripcion` no cambia.
