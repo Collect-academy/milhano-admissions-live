@@ -55,7 +55,8 @@ export async function proxy(request: NextRequest) {
 
   const isPublicOpenHouseRoute = pathname === "/open-house/registro" || pathname === "/api/open-house/public" || pathname === "/open-house/pasadia" || pathname === "/api/open-house/pasadia" || pathname === "/open-house/retroalimentacion" || pathname === "/api/open-house/retroalimentacion";
 
-  if (isPublicAfterSchoolRoute || isPublicTicketingRoute || isPublicOpenHouseRoute) {
+  const isPublicReenrollmentRoute = pathname === "/reinscripcion" || pathname === "/api/reinscripcion/familia";
+  if (isPublicAfterSchoolRoute || isPublicTicketingRoute || isPublicOpenHouseRoute || isPublicReenrollmentRoute) {
     return NextResponse.next();
   }
 
