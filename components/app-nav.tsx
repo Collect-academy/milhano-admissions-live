@@ -23,8 +23,8 @@ function isActive(path: string, href: string) {
   return path === href || (href !== "/" && path.startsWith(href + "/"));
 }
 
-export function AppNav({ locale, showStudents = false, showBilling = false, showReenrollment = false }: {
-  locale: Locale; showStudents?: boolean; showLeadership?: boolean; showBilling?: boolean; showReenrollment?: boolean;
+export function AppNav({ locale, showStudents = false, showBilling = false }: {
+  locale: Locale; showStudents?: boolean; showLeadership?: boolean; showBilling?: boolean;
 }) {
   const pathname = usePathname();
   const [menu, setMenu] = useState<"operations" | "administration" | null>(null);
@@ -45,7 +45,7 @@ export function AppNav({ locale, showStudents = false, showBilling = false, show
   }, []);
   function link(item: NavLink, inMenu = false) {
     const active = isActive(pathname, item.href) || (item.href === "/campanas" && isActive(pathname, "/pipeline"));
-    return <Link key={item.href} href={item.href} prefetch={item.href === "/reinscripciones" ? false : undefined} aria-current={active ? "page" : undefined}
+    return <Link key={item.href} href={item.href} aria-current={active ? "page" : undefined}
       onClick={() => setMenu(null)} className={`nav-link ${active ? "nav-link-active" : ""} ${inMenu ? styles.menuLink : ""}`}>
       {item[locale === "es" ? "es" : "en"]}
     </Link>;
@@ -68,7 +68,6 @@ export function AppNav({ locale, showStudents = false, showBilling = false, show
     {group("administration", locale === "es" ? "Administración" : "Administration", administration)}
     {showStudents ? link({ href: "/alumnos", en: "Students", es: "Alumnos" }) : null}
     {link({ href: "/open-house", en: "Open House", es: "Open House" })}
-    {showReenrollment ? link({ href: "/reinscripciones", en: "Re-enrollment", es: "Reinscripciones" }) : null}
     {showBilling ? link({ href: "/billing-center", en: "Billing Center", es: "Billing Center" }) : null}
   </nav>;
 }
