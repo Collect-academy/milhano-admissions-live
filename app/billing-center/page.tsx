@@ -15,7 +15,7 @@ export default async function BillingCenter({ searchParams }: { searchParams: Pr
   const now = new Intl.DateTimeFormat("en-CA",{timeZone:"America/Merida",year:"numeric",month:"2-digit"}).formatToParts(new Date());
   const current = now.find(p=>p.type==="year")?.value + "-" + now.find(p=>p.type==="month")?.value;
   const month = typeof params.month === "string" && /^20\d{2}-(0[1-9]|1[0-2])$/.test(params.month) ? params.month : current;
-  const { vendors, unavailable } = await getBillingVendors(company);
+  const { vendors, excludedCount, unavailable } = await getBillingVendors(company, month);
   const withPortal = vendors.filter(v=>safePortal(v.portal_url)).length;
   return <DashboardLayout eyebrow="Finance · Billing Center" title="Billing Center"
     subtitle={t("Separate company billing directories. Review only the relevant month and account.","Directorios de facturación independientes. Consulta el mes y la cuenta correspondientes.")}
@@ -31,9 +31,10 @@ export default async function BillingCenter({ searchParams }: { searchParams: Pr
         <label className="filter-field"><span>{t("Billing month","Mes de facturación")}</span><input name="month" type="month" defaultValue={month} min="2000-01" max="2099-12" required/></label>
         <div className="filter-actions"><button type="submit" className="primary-button">{t("Apply","Aplicar")}</button></div>
       </form>
+      {!unavailable && excludedCount > 0 ? <p className="panel-note">{excludedCount} {t("concepts excluded for the selected month according to the cashflow schedule.","conceptos excluidos para el mes seleccionado según el calendario del cashflow.")}</p> : null}
     </section>
     {unavailable ? <section className="panel" role="alert">{t("The catalog could not be loaded. This does not mean there are no expenses.","No se pudo cargar el catálogo. Esto no significa que no existan gastos.")}</section> :
-      !vendors.length ? <section className="panel"><h2>{t("Catalog not configured","Catálogo aún no configurado")}</h2><p>{t("No concepts have been added for this company. No expenses from the other company are displayed.","No se han añadido conceptos para esta empresa. No se muestran gastos de la otra empresa.")}</p></section> :
+      !vendors.length ? <section className="panel"><h2>{t("Catalog not configured","Catálogo aún no configurado")}</h2><p>{t("No active concepts for this company and month. No expenses from the other company are displayed.","No hay conceptos activos para esta empresa y mes. No se muestran gastos de la otra empresa.")}</p></section> :
       <>
         <section className="panel"><div className="panel-heading"><h2>{company==="collect"?"Collect Academy":"Milhano"}</h2></div>
           <p>{vendors.length} {t("concepts","conceptos")} · {withPortal} {t("portal links","accesos a portales")} · {vendors.filter(v=>v.account_verified).length} {t("accounts verified","cuentas verificadas")}</p>

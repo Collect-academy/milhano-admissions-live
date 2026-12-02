@@ -137,3 +137,5 @@ Este aviso opera **sobre las filas presentes** en el desglose; no cambia la defi
 ## Navegación, campañas y Billing Center (2026-12-02)
 
 El PR de reorganización conserva todas las rutas anteriores. `/campanas` es analítica de cohortes de eventos, no las campañas de dispatch de Sofía; `/pipeline` conserva detalle y export. `/billing-center` es un directorio privado por empresa (admin con Auth individual), no un libro contable. El catálogo y los vínculos de oportunidades son datos privados en Supabase; no deben publicarse en GitHub. Ver docs/ARCHITECTURE.md y CHANGELOG.md para cobertura, seguridad y rollback.
+
+Billing Center: el directorio aplica exclusiones mensuales privadas (`excluded_months`) derivadas de las celdas negras del cashflow. Los conceptos excluidos no se eliminan; solo se ocultan durante los meses indicados. Los enlaces se mantienen en Supabase, no en GitHub.

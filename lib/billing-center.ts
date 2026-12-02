@@ -4,19 +4,21 @@ import { isSupabaseAuthConfigured, requireAdmissionsAppUser } from "@/lib/auth";
 import { createSupabaseAdmin } from "@/lib/supabase-admin";
 
 export type BillingCompany = "collect" | "milhano";
-export type Vendor = { sort_order: number; concept: string; category: string; portal_url: string | null; gmail_terms: string | null; account_verified: boolean };
+export type Vendor = { sort_order: number; concept: string; category: string; portal_url: string | null; gmail_terms: string | null; account_verified: boolean; excluded_months: string[] };
 export async function requireBillingAdmin() {
   const user = await requireAdmissionsAppUser();
   if (!isSupabaseAuthConfigured() || user.role !== "admin") redirect("/");
   return user;
 }
-export async function getBillingVendors(company: BillingCompany) {
+export async function getBillingVendors(company: BillingCompany, month: string) {
   await requireBillingAdmin();
   const { data, error } = await createSupabaseAdmin().from("milhano_billing_vendors_v1")
-    .select("sort_order,concept,category,portal_url,gmail_terms,account_verified")
+    .select("sort_order,concept,category,portal_url,gmail_terms,account_verified,excluded_months")
     .eq("company",company).order("sort_order");
-  if (error) return { vendors: [] as Vendor[], unavailable: true };
-  return { vendors: (data ?? []) as Vendor[], unavailable: false };
+  if (error) return { vendors: [] as Vendor[], excludedCount: 0, unavailable: true };
+  const all = (data ?? []) as Vendor[];
+  const vendors = all.filter(v => !v.excluded_months.includes(month));
+  return { vendors, excludedCount: all.length - vendors.length, unavailable: false };
 }
 export function safePortal(value: string | null) {
   if (!value) return null;
