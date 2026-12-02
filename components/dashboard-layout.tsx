@@ -52,6 +52,7 @@ export async function DashboardLayout({
           locale={locale}
           showStudents={true}
           showBilling={individualAuth && user.role === "admin"}
+          showReenrollment={individualAuth && (user.role === "admin" || user.role === "viewer")}
         />
         <div className="session-controls">
           <DisplayPreferences locale={locale} />
