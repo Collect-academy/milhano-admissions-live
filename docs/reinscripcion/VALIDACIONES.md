@@ -19,3 +19,8 @@ Decisiones del 2 de diciembre de 2026. Unidad: familia, no alumno. 67 códigos d
 | P13 | Cerrado | Código Halloween reutilizado; no se cambia Ticketing. |
 
 Interruptor: reenrollment_family.settings.enabled. No activar sin build válido. La ruta administrativa no queda pública. La autorización de prueba real por el usuario no equivale a aprobación legal del aviso de privacidad. No disparar GHL, n8n, Cometa, WhatsApp ni bajas automáticamente.
+
+
+### Encuestas — 2026-12-02
+
+Alumnos → Encuestas (`/alumnos/encuestas`) → Encuesta de reinscripción anticipada (`/alumnos/encuestas/reinscripcion-anticipada`). Exportación CSV/XLSX desde `/api/alumnos/encuestas/reinscripcion-anticipada/export?format=csv|xlsx&status=all|early|later|no|unsure|unanswered`. Requiere rol admin/viewer y acceso al módulo Alumnos. Sin códigos familiares, sin cron, sin consulta del catálogo. El formulario público `/reinscripcion` no cambia.
