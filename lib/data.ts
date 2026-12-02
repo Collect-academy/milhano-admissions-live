@@ -718,17 +718,21 @@ function normalizeFilter(
 
 async function loadPipelineBaseRows(): Promise<PipelineOpportunity[]> {
   const supabase = createSupabaseAdmin();
-  const result = await supabase
-    .from("vw_milhano_pipeline_current")
-    .select(
-      "ghl_opportunity_id, opportunity_name, contact_name, student_name, phone, email, source, pipeline_name, current_stage, status, operational_owner, created_at, original_lead_date, updated_at, days_since_update, inactivity_bucket, grade_interest, level, school_cycle, priority",
-    )
-    .order("stage_display_order")
-    .order("days_since_update", { ascending: false, nullsFirst: false })
-    .limit(2000);
-
-  assertResult(result, "Unable to query pipeline details");
-  return normalizeNumbers(result.data) as unknown as PipelineOpportunity[];
+  const rows: PipelineOpportunity[] = [];
+  const pageSize = 500;
+  for (let offset = 0; ; offset += pageSize) {
+    const result = await supabase
+      .from("vw_milhano_pipeline_current")
+      .select("ghl_opportunity_id, opportunity_name, contact_name, student_name, phone, email, source, pipeline_name, current_stage, status, operational_owner, created_at, original_lead_date, updated_at, days_since_update, inactivity_bucket, grade_interest, level, school_cycle, priority")
+      .order("stage_display_order")
+      .order("days_since_update", { ascending: false, nullsFirst: false })
+      .order("ghl_opportunity_id")
+      .range(offset, offset + pageSize - 1);
+    assertResult(result, "Unable to query pipeline details");
+    const batch = normalizeNumbers(result.data) as unknown as PipelineOpportunity[];
+    rows.push(...batch);
+    if (batch.length < pageSize) return rows;
+  }
 }
 
 const PIPELINE_ROLE_ORDER: Record<PipelineRole, number> = {

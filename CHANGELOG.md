@@ -2,6 +2,15 @@
 
 Registro obligatorio y acumulativo. **Cada commit que cambie comportamiento, datos, SQL, seguridad, integraciones o interfaz debe agregar una entrada**. No borrar entradas anteriores. Versiones antiguas en docs/MILHANO_PROJECT_NOTES.md y CAMBIOS_* son antecedentes, no estado actual.
 
+## 2026-12-02 — Navegación agrupada, Billing Center y campañas (propuesta en PR)
+
+- AppNav: Resumen, Campañas, Operación (WhatsApp, Llamadas, Agentes, Sofía), Administración (Reconciliación, Logs, Sistema), Alumnos, Open House y Billing Center (solo admin con autenticación individual). EOD, Dirección y Legacy se ocultan sin eliminar rutas; Legacy conserva el switcher de Resumen. No cambia autorización de rutas existentes.
+- Billing Center: catálogo por empresa, mes y acceso a portal/búsqueda de correo; solo lectura, no confirma facturas ni altera cashflow. Los conceptos financieros y enlaces de cuenta se cargan privadamente en Supabase, nunca en el repo público. Milhano se deja sin catálogo. Los enlaces iniciales necesitan validar cuenta. Sin credenciales.
+- Campañas: registro explícito por pipeline ID, cohortes conservadas por opportunity ID, historial real y citas canónicas después de primera evidencia conocida. Los duplicados por contacto son candidatos, no atribuciones. Open House distingue familias registradas y walk-ins. Cobertura de campañas histórica incompleta; no confundir un cero de evidencia con cero conversiones. No se modifica GHL, Sofía, n8n ni métricas oficiales.
+- Ruta /pipeline conservada y lectura paginada determinista en vez de tope fijo antes del filtro; export comparte el mismo ajuste. Diagnóstico: 2,419 filas en vista vigente; el tope anterior podía excluir fechas recientes, no es prueba única de la causa de 0.
+- SQL aditivo: 20261202100000_milhano_billing_campaign_registry.sql, RLS habilitado, acceso service_role y función SECURITY INVOKER. No cambios a objetos existentes. Seed privado separado. Registro persistente y enlaces explícitos requieren sincronización futura para otros eventos.
+- Pruebas obligatorias: TypeScript/build de PR, permisos anon/auth, conteos Open House, UI admin y no-admin, móvil, acceso Legacy, rutas ocultas y no regresión de Resumen/Agentes/Open House. No desplegar a producción si no están verificadas las comprobaciones. Rollback: revertir commit de frontend y mantener tablas privadas sin consumidores; no borrar registros ni tocar CRM.
+
 ## 2026-12-01 — Pasadía: regla definitiva 06:45 y visitas simultáneas
 
 - Administración confirma que el reminder usa la hora de cita: todas las nuevas Pasadías GHL deben ser 06:45–07:15; Google Calendar conserva 07:00–14:00 FREE. La visita escolar admite empalmes. Se vuelve al horario del claim SQL, se conserva el host explícito y se activa ignoreFreeSlotValidation/ignoreDateRange solo en Pasadía (cupo y fechas autorizadas siguen en SQL). Retro no cambia.
