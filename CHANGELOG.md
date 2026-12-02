@@ -2,9 +2,13 @@
 
 Registro obligatorio y acumulativo. **Cada commit que cambie comportamiento, datos, SQL, seguridad, integraciones o interfaz debe agregar una entrada**. No borrar entradas anteriores. Versiones antiguas en docs/MILHANO_PROJECT_NOTES.md y CAMBIOS_* son antecedentes, no estado actual.
 
+## 2026-12-02 — Encuestas dentro de Alumnos y exportaciones
+
+- Navegación: Alumnos → Encuestas → Encuesta de reinscripción anticipada. La ruta anterior /reinscripciones redirige conservando el filtro. Sin consulta en el catálogo ni prefetch. Exportación CSV UTF-8 con BOM y XLSX OpenXML real, una fila por familia del filtro vigente; no incluye códigos de acceso. Descargas server-only con rol admin/viewer y permiso Alumnos; CSV protege contra fórmulas y XLSX utiliza texto explícito. Sin nuevas dependencias, cambios SQL ni alteración de las respuestas. Rollback: revertir frontend.
+
 ## 2026-12-02 — Encuesta familiar de reinscripción
 
-- Reinscripciones 2027–2028: /reinscripcion (público, código familiar Halloween), /api/reinscripcion/familia (sesión HttpOnly, rate limit, server-only), /reinscripciones (roles admin/viewer). 67 familias, 81 alumnos, una respuesta vigente por familia con historial. Esquema privado reenrollment_family y RPC milhano_reenroll_family_v1 solo service_role. Padrón privado, no datos personales en GitHub. Sin cron, n8n, GHL, Cometa API ni firma electrónica. Menú sin prefetch para esta ruta. El interruptor settings.enabled permite cierre inmediato; rollback frontend por revert. No contar intención como pago. Prueba inicial de interfaz a cargo del usuario; pruebas SQL transaccionales de login, decisiones, reconocimiento y deduplicación aprobadas.
+- Reinscripciones 2027–2028: /reinscripcion (público, código familiar Halloween), /api/reinscripcion/familia (sesión HttpOnly, rate limit, server-only), /alumnos/encuestas/reinscripcion-anticipada (roles admin/viewer y acceso Alumnos). 67 familias, 81 alumnos, una respuesta vigente por familia con historial. Esquema privado reenrollment_family y RPC milhano_reenroll_family_v1 solo service_role. Padrón privado, no datos personales en GitHub. Sin cron, n8n, GHL, Cometa API ni firma electrónica. Menú sin prefetch para esta ruta. El interruptor settings.enabled permite cierre inmediato; rollback frontend por revert. No contar intención como pago. Prueba inicial de interfaz a cargo del usuario; pruebas SQL transaccionales de login, decisiones, reconocimiento y deduplicación aprobadas.
 - Verificado: 67 familias, 53 alumnos con fidelidad, 43 familias con al menos un alumno en fidelidad; coincidencia exacta de nombres/tutores con Excel. No se modifican datos de ticketing ni scorecards. Falta comprobación HTTP de interfaz y aviso de privacidad oficial.
 
 ## 2026-12-02 — Navegación agrupada, Billing Center y campañas (propuesta en PR)
