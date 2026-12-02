@@ -2,6 +2,12 @@
 
 Registro obligatorio y acumulativo. **Cada commit que cambie comportamiento, datos, SQL, seguridad, integraciones o interfaz debe agregar una entrada**. No borrar entradas anteriores. Versiones antiguas en docs/MILHANO_PROJECT_NOTES.md y CAMBIOS_* son antecedentes, no estado actual.
 
+## 2026-12-02 — Billing Center: validación de enlaces y exclusiones mensuales
+
+- URLs de Skool, GHL y n8n corregidas en el catálogo privado según confirmación del usuario. No se infiere validación de cuenta por funcionamiento del enlace.
+- `excluded_months` conserva el catálogo y oculta solo conceptos marcados en negro para el mes seleccionado. Datos privados cargados desde el Excel 2026; noviembre: 24 activos, 8 excluidos. No extrapolar a 2027 sin nueva fuente.
+- Migración aditiva aplicada antes del despliegue. Se mantiene segregación por empresa y autorización admin server-side. No cambios en GHL, n8n, campañas, métricas ni Excel compartido. Pruebas: consulta SQL de conteos y URLs; CI/Preview pendientes de PR. Rollback: revertir frontend, conservar la columna privada.
+
 ## 2026-12-02 — Navegación agrupada, Billing Center y campañas (propuesta en PR)
 
 - AppNav: Resumen, Campañas, Operación (WhatsApp, Llamadas, Agentes, Sofía), Administración (Reconciliación, Logs, Sistema), Alumnos, Open House y Billing Center (solo admin con autenticación individual). EOD, Dirección y Legacy se ocultan sin eliminar rutas; Legacy conserva el switcher de Resumen. No cambia autorización de rutas existentes.
