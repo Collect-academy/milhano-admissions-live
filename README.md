@@ -132,3 +132,8 @@ Este aviso opera **sobre las filas presentes** en el desglose; no cambia la defi
 - Pasadía: nuevas citas GHL 07:00–07:30 Mérida; llegada QR 06:45. Conciliación permite la ventana histórica 06:45–07:15 con identidad verificada, sin duplicarla. Backend normaliza fecha de claim SQL; no cambiar retroalimentación.
 
 - **Regla definitiva Pasadía (2026-12-01):** GHL 06:45–07:15, aunque existan visitas simultáneas; Google Calendar 07:00–14:00 FREE; WhatsApp usa el inicio de la cita. El backend envía `ignoreFreeSlotValidation:true`, `ignoreDateRange:true` y el host seleccionado únicamente para Pasadía. SQL mantiene cupo por grado/fecha y fechas autorizadas. Verificación admite la ventana temporal anterior de 07:00–07:30 solo para evitar duplicados; ajustar citas existentes por separado, sin volver a crearlas. Una verificación admin sin coincidencia propia ni ambigua permite sincronizar una reserva en revisión. Retroalimentación no cambia.
+
+
+## Navegación, campañas y Billing Center (2026-12-02)
+
+El PR de reorganización conserva todas las rutas anteriores. `/campanas` es analítica de cohortes de eventos, no las campañas de dispatch de Sofía; `/pipeline` conserva detalle y export. `/billing-center` es un directorio privado por empresa (admin con Auth individual), no un libro contable. El catálogo y los vínculos de oportunidades son datos privados en Supabase; no deben publicarse en GitHub. Ver docs/ARCHITECTURE.md y CHANGELOG.md para cobertura, seguridad y rollback.

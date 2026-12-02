@@ -51,7 +51,7 @@ export async function DashboardLayout({
         <AppNav
           locale={locale}
           showStudents={true}
-          showLeadership={user.role === "admin" || /thierry|cinthia/i.test(`${user.username ?? ""} ${user.email ?? ""} ${user.displayName}`)}
+          showBilling={individualAuth && user.role === "admin"}
         />
         <div className="session-controls">
           <DisplayPreferences locale={locale} />
