@@ -19,6 +19,10 @@
 - **Zona horaria:** America/Merida. **Regla de cohortes Setter:** corte operativo 14:30; citas y eventos Closer usan fecha real local.
 - **Servicios no verificados directamente:** ejecución/configuración viva de n8n y ElevenLabs y navegación autenticada de Vercel; corroborar antes de operaciones sensibles.
 
+## Reinscripciones 2027–2028
+
+Reinscripciones 2027–2028: /reinscripcion (público, código familiar Halloween), /api/reinscripcion/familia (sesión HttpOnly, rate limit, server-only), /reinscripciones (roles admin/viewer). 67 familias, 81 alumnos, una respuesta vigente por familia con historial. Esquema privado reenrollment_family y RPC milhano_reenroll_family_v1 solo service_role. Padrón privado, no datos personales en GitHub. Sin cron, n8n, GHL, Cometa API ni firma electrónica. Menú sin prefetch para esta ruta. El interruptor settings.enabled permite cierre inmediato; rollback frontend por revert. No contar intención como pago. Prueba inicial de interfaz a cargo del usuario; pruebas SQL transaccionales de login, decisiones, reconocimiento y deduplicación aprobadas.
+
 ## Navegación del producto
 
 | Ruta | Función | Lógica principal |
