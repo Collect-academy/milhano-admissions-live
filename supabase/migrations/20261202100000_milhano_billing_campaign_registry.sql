@@ -49,7 +49,7 @@ with registry as (
  union all
  select e.ghl_opportunity_id,e.ghl_contact_id,e.event_timestamp from public.vw_milhano_stage_events_metrics e join registry r on r.pipeline_id=e.pipeline_id where e.is_valid and not coalesce(e.is_inferred,false)
  union all
- select f.ghl_opportunity_id,f.ghl_contact_id,null::timestamptz from openhouse.families f join registry r on r.event_key=f.event_key where f.origin='ghl'
+ select f.ghl_opportunity_id,f.ghl_contact_id,null::timestamptz from openhouse.families f join registry r on r.event_key=f.event_key::text where f.origin='ghl'
 ), cohort as (
  select opportunity_id,case when count(distinct contact_id)=1 then max(contact_id) end contact_id,min(first_observed_at) first_observed_at
  from observations where opportunity_id is not null and opportunity_id<>'' group by opportunity_id
@@ -99,7 +99,7 @@ with registry as (
  select case when exists(select 1 from registry where event_key is not null) then jsonb_build_object(
  'registered',count(*) filter(where f.origin='ghl'),'registered_present',count(*) filter(where f.origin='ghl' and f.attendance='present'),
  'walk_ins',count(*) filter(where f.origin='walkin' and f.attendance='present'),'present_total',count(*) filter(where f.attendance='present')) end data
- from openhouse.families f join registry r on r.event_key=f.event_key
+ from openhouse.families f join registry r on r.event_key=f.event_key::text
 )
 select case when exists(select 1 from registry) then jsonb_build_object('summary',stats.summary,'open_house',oh.data,'members',
  coalesce((select jsonb_agg(to_jsonb(m) order by m.first_observed_at nulls last,m.opportunity_id) from
