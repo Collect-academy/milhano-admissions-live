@@ -191,3 +191,13 @@ Estado observado el 2026-11-23:
 - `app/billing-center/page.tsx`, `lib/billing-center.ts`: autorización admin individual antes de leer `milhano_billing_vendors_v1`, selección obligatoria de empresa en consulta, mes para búsquedas Gmail. No hay acceso cliente a tabla, pagos, facturas ni importes. Las empresas están segregadas por company; no mostrar datos de otra empresa ni usar Basic Auth fallback.
 - `app/campanas/page.tsx`, `lib/campaigns.ts`: autenticar antes de leer; registry por GHL pipeline ID. Membership de origen persistente + observaciones actuales y eventos válidos; Open House agrega familias de su esquema existente. Contacto deduplicado no implica que dos opportunities correspondan al mismo alumno. Candidatos de Setter/Closer por contacto y fecha se reportan aparte; solo identidad exacta o link explícito validado permite atribución. RPC SECURITY INVOKER service_role-only, paginación de 50. El historial mostrado cubre los eventos observados, no garantiza historial completo de GHL. Booked usa calendario oficial y date_added posterior a entrada observada. Closed requiere transición real, no stage_entry. No cambiar V2/Agentes/WhatsApp/Sofía.
 - Dependencia: migración aditiva `20261202100000_milhano_billing_campaign_registry.sql`, seed privado, posteriormente ingesta append-only de oportunidades para campañas nuevas y backfill histórico. No inventar campañas sin ID. Ante fuente no disponible mostrar error, no ceros.
+
+
+## Reinscripción familiar (2026-12-02)
+
+Reinscripciones 2027–2028: /reinscripcion (público, código familiar Halloween), /api/reinscripcion/familia (sesión HttpOnly, rate limit, server-only), /alumnos/encuestas/reinscripcion-anticipada (roles admin/viewer y acceso Alumnos). 67 familias, 81 alumnos, una respuesta vigente por familia con historial. Esquema privado reenrollment_family y RPC milhano_reenroll_family_v1 solo service_role. Padrón privado, no datos personales en GitHub. Sin cron, n8n, GHL, Cometa API ni firma electrónica. Menú sin prefetch para esta ruta. El interruptor settings.enabled permite cierre inmediato; rollback frontend por revert. No contar intención como pago. Prueba inicial de interfaz a cargo del usuario; pruebas SQL transaccionales de login, decisiones, reconocimiento y deduplicación aprobadas.
+
+
+### Encuestas — 2026-12-02
+
+Alumnos → Encuestas (`/alumnos/encuestas`) → Encuesta de reinscripción anticipada (`/alumnos/encuestas/reinscripcion-anticipada`). Exportación CSV/XLSX desde `/api/alumnos/encuestas/reinscripcion-anticipada/export?format=csv|xlsx&status=all|early|later|no|unsure|unanswered`. Requiere rol admin/viewer y acceso al módulo Alumnos. Sin códigos familiares, sin cron, sin consulta del catálogo. El formulario público `/reinscripcion` no cambia.

@@ -43,6 +43,8 @@ jobs:
         run: npm install --no-audit --no-fund --package-lock=false
       - name: TypeScript
         run: npx tsc --noEmit --incremental false
+      - name: Survey export regression
+        run: node scripts/test-reenrollment-export.mjs
       - name: Next.js production build
         env:
           NEXT_PUBLIC_SUPABASE_URL: https://placeholder.supabase.co

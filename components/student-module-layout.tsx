@@ -44,6 +44,9 @@ export async function StudentModuleLayout({ eyebrow, title, subtitle, statusLabe
             <CalendarCheck2 size={14} />
             {tr(locale, "Attendance", "Asistencia")}
           </Link>
+          {individualAuth && (context.user.role === "admin" || context.user.role === "viewer") ? (
+            <Link className="nav-link" prefetch={false} href="/alumnos/encuestas">{tr(locale, "Surveys", "Encuestas")}</Link>
+          ) : null}
           {context.user.role === "admin" ? (
             <Link className="nav-link" href="/">
               <ArrowLeft size={14} />
