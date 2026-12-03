@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const file=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
-test('before 18:00 masked API branch does not consult orders or reservations',()=>{
+test('before opening masked API branch does not consult orders or reservations',()=>{
  const source=file('app/api/boletos/seats/route.ts');
  const start=source.indexOf('if(masked){'); const end=source.indexOf('const seats=await sql`select',start);
  assert.ok(start>0&&end>start);
@@ -38,4 +38,13 @@ test('UI transparently labels as preview, status is not announced as available',
  assert.match(p,/Vista previa: todos los asientos se muestran verdes/);
  assert.match(p,/setMaskActive\(x\.masked===true\)/);
  assert.match(p,/profile\?\.canPurchase!==true/);
+});
+
+test('disabled inventory is excluded from both views and rows follow server inventory',()=>{
+ const s=file('app/api/boletos/seats/route.ts');
+ assert.equal((s.match(/where s\.event_id=\$\{e\.id\} and s\.status='available' order by s\.seat_number/g)||[]).length,2);
+ const p=file('app/boletos/page.tsx');
+ assert.match(p,/const rows=Array\.from\(new Set\(seats\.map/);
+ assert.match(p,/4 de diciembre a las 12:00/);
+ assert.doesNotMatch(p,/4 de diciembre a las 18:00/);
 });
