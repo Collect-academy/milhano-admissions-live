@@ -2,6 +2,11 @@
 
 Registro obligatorio y acumulativo. **Cada commit que cambie comportamiento, datos, SQL, seguridad, integraciones o interfaz debe agregar una entrada**. No borrar entradas anteriores. Versiones antiguas en docs/MILHANO_PROJECT_NOTES.md y CAMBIOS_* son antecedentes, no estado actual.
 
+## 2026-12-03 — Festival de Navidad 2026
+
+- Evento independiente `navidad-2026`, 130 lugares vendibles y 10 reservados (filas A–G). Padrón de 67 familias y 81 alumnos activos; Halloween intacto. Venta 4 dic 18:00 a 10 dic 23:59 Mérida. Acceso anticipado solo administración, máscara del servidor hasta apertura y consulta de disponibilidad cada 3 s.
+- Tema navideño, fechas en pantalla/PDF/email, PaymentIntents con slug real, webhook compatible con ambos eventos y ambos ambientes. Pruebas transaccionales DB: autorización, reserva, cálculo de orden, conflicto y cierre, revertidas sin cobro.
+
 ## 2026-12-03 — Reinscripción: texto final simplificado
 
 - Se retira la última frase del aviso de la encuesta a solicitud de la escuela. Se conservan la finalidad, el seguimiento por WhatsApp y la aclaración sobre contratos, pagos y bajas. Sin cambios en permisos, autenticación ni datos. Rollback: revertir el cambio de texto.

@@ -13,7 +13,7 @@ export async function POST(req:NextRequest){try{
  if(r.provider_checkout_id){
   const keys=ticketStripeKeys(),stripe=new Stripe(keys.secret);
   let pi=await stripe.paymentIntents.retrieve(String(r.provider_checkout_id));
-  if(pi.livemode!==(keys.mode==='live')||pi.metadata?.order_id!==String(r.order_id)||pi.metadata?.event_slug!==(keys.mode==='live'?'halloween-2026':'halloween-2026-sandbox'))return fail('PAYMENT_INTENT_MISMATCH',409);
+  if(pi.livemode!==(keys.mode==='live')||pi.metadata?.order_id!==String(r.order_id)||pi.metadata?.event_slug!==String(e.slug))return fail('PAYMENT_INTENT_MISMATCH',409);
   if(['succeeded','processing','requires_capture'].includes(pi.status))return fail('PAYMENT_ALREADY_CONFIRMED_OR_PENDING',409);
   if(pi.status!=='canceled'){try{pi=await stripe.paymentIntents.cancel(pi.id)}catch{return fail('PAYMENT_CANNOT_BE_CANCELLED',409)}}
   // The remote intent is canceled before releasing seats.

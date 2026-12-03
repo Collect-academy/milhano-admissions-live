@@ -1,0 +1,27 @@
+/* Navidad 2026: presentation only. Keep splitRow, seatHalf, seatGap and all seat dimensions unchanged. */
+.ticketing-root.app{background:radial-gradient(ellipse at 50% 0%,#285c43 0%,#103b2c 36%,#08271f 100%);color:#fff9ee}
+.ticketing-root .top{position:relative;isolation:isolate;overflow:hidden;background:radial-gradient(circle at 10% 12%,#f8e4b21a 0 2px,transparent 3px),radial-gradient(circle at 85% 30%,#fff 0 1px,transparent 2px),linear-gradient(180deg,#0a2d22,transparent);border-bottom:1px solid #cfa95d66}
+.ticketing-root .top::before,.ticketing-root .top::after{position:absolute;z-index:-1;content:"";width:245px;height:245px;top:-152px;border-radius:50%;background:repeating-conic-gradient(from 20deg,#285f42 0 8deg,#113d2a 9deg 14deg);border:3px solid #bc9848;box-shadow:0 0 0 9px #193d2d,0 0 30px #e9b95133}
+.ticketing-root .top::before{left:-65px}.ticketing-root .top::after{right:-65px}
+.ticketing-root .eyebrow{color:#f3d798}.ticketing-root .top h1{color:#fffaf0;text-shadow:0 3px 22px #0005}.ticketing-root .top h1 em{color:#efcf84}
+.ticketing-root .top p{color:#f0e5d1}.ticketing-root .headerTags span{background:#1e4935;border-color:#c6a66488;color:#fff2d6}.ticketing-root .headerTags span:nth-child(2){background:#8c2631;border-color:#dcad70}
+.ticketing-root .christmasSchedule{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin:22px auto 12px}.ticketing-root .christmasSchedule div{min-width:165px;padding:13px 22px;border:1px solid #d2b37599;border-radius:12px;background:#082d24bb;box-shadow:0 3px 15px #0002}
+.ticketing-root .christmasSchedule small{display:block;font-size:10px;letter-spacing:.11em;font-weight:700;color:#e9cf96}.ticketing-root .christmasSchedule strong{display:block;margin-top:7px;font-size:24px;color:#fffaf0}.ticketing-root .christmasWindow{font-size:12px}
+.ticketing-root .status{background:#133e30;border-color:#9d925d;color:#fff2d7}.ticketing-root .status small{color:#e1cfac}.ticketing-root .dot.on{background:#80df98;box-shadow:0 0 8px #80df9866}
+.ticketing-root .auth,.ticketing-root .notice{background:#fffaf0;color:#15372a;border:1px solid #ddbc73;box-shadow:0 18px 45px #0005}.ticketing-root .auth p,.ticketing-root .notice p{color:#4c6051}
+.ticketing-root .stepLabel{color:#e9c781}.ticketing-root .auth .stepLabel{color:#8b2530}.ticketing-root .auth input{border-color:#b8b9a8;letter-spacing:.14em;font-size:20px;color:#163d2a}
+.ticketing-root .auth button,.ticketing-root button:not(.seat){background:#8c2631;color:#fffaf0}.ticketing-root button.ghost{background:#f7ecd5;color:#173e2b}.ticketing-root .toolbar p{color:#e1ddc9}.ticketing-root .legend,.ticketing-root .ticketLegendGrid span{color:#fff2d6}
+.ticketing-root .venue{background:#fff7e7;border-color:#c49a4b;box-shadow:0 15px 35px #0005}.ticketing-root .venueHead,.ticketing-root .venueFoot{color:#47624a}.ticketing-root .venueFoot{border-color:#cdbb92}
+.ticketing-root .stage{background:linear-gradient(90deg,#72222a,#a3343b,#72222a);color:#ffe6a8;border-color:#d1ad60;box-shadow:0 4px 12px #64232d44}
+.ticketing-root .rowLetter{color:#294c39}.ticketing-root .seatGap span{color:#7a653d}.ticketing-root .seatGap::before,.ticketing-root .seatGap::after{border-color:#b8a477}
+.ticketing-root .ticketingNoise{background:#fff3d6;color:#6a4d25;border-color:#d8be83}
+.ticketing-root .seat.available,.ticketing-root .seatSample.available{background:#ccebd0;border-color:#6b9b75;color:#17432c}
+.ticketing-root .seat.paid,.ticketing-root .seatSample.paid{background:#9e3945;border-color:#71222f;color:#fff}
+.ticketing-root .seat.selected,.ticketing-root .seatSample.selected{background:#e6bc61;border-color:#98712c;color:#392b16}
+.ticketing-root .seat.mine,.ticketing-root .seatSample.mine,.ticketing-root .sw.mine{background:#e39743;border-color:#9d5518;color:#2f200e}
+.ticketing-root .summary,.ticketing-root .ticketingMyTickets{background:#123e30;border:1px solid #b69a5c;color:#fffaf0}.ticketing-root .summary p{color:#e8e1d0}.ticketing-root .summary .total,.ticketing-root .checkoutPane strong{color:#f2d38c}
+.ticketing-root .ticketingInfo{background:#234d37;color:#ffedbf}.ticketing-root .paidInfo{background:#1c5437;color:#ecffeb}.ticketing-root .ticketingPdfLink{background:#e8c372;color:#1c3e2c}
+.ticketing-root .ticketingMyTickets input{border-color:#bdb7a1}.ticketing-root .ticketingPaymentOverlay{background:#061e18e8}.ticketing-root .ticketingPaymentModal{color:#1c3d2e;border:2px solid #c5a05d}.ticketing-root .ticketingPaymentModal p{color:#4c6051}.ticketing-root button.ticketingClose{background:#e9ecdf;color:#183b2b}.ticketing-root button.ticketingRelease{background:#942e37}
+.ticketing-root .ticketingPaymentWarning{background:#fcf0d9}.ticketing-root .ticketingConflictBackdrop{background:#061e18cc}.ticketing-root .ticketingConflictModal{background:#fff7e7;color:#173a2b;border-color:#b69249}.ticketing-root .ticketingConflictModal h2,.ticketing-root .ticketingConflictModal p{color:#243f2d}.ticketing-root .ticketingConflictModal button{background:#8c2631;color:#fff}
+.ticketing-root .alert{background:#782831;border-color:#d7a66a;color:#fff4e4}.ticketing-root footer{color:#d7c9aa}
+@media(max-width:650px){.ticketing-root .christmasSchedule{gap:8px}.ticketing-root .christmasSchedule div{min-width:135px;padding:11px 12px}.ticketing-root .christmasSchedule strong{font-size:21px}.ticketing-root .top::before,.ticketing-root .top::after{width:170px;height:170px;top:-114px}.ticketing-root .christmasWindow{line-height:1.5}}
