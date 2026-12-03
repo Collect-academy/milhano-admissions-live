@@ -2,6 +2,10 @@
 
 Registro obligatorio y acumulativo. **Cada commit que cambie comportamiento, datos, SQL, seguridad, integraciones o interfaz debe agregar una entrada**. No borrar entradas anteriores. Versiones antiguas en docs/MILHANO_PROJECT_NOTES.md y CAMBIOS_* son antecedentes, no estado actual.
 
+## 2026-12-03 — Reinscripción: texto final simplificado
+
+- Se retira la última frase del aviso de la encuesta a solicitud de la escuela. Se conservan la finalidad, el seguimiento por WhatsApp y la aclaración sobre contratos, pagos y bajas. Sin cambios en permisos, autenticación ni datos. Rollback: revertir el cambio de texto.
+
 ## 2026-12-03 — Reinscripción: formato del código familiar
 
 - La pantalla pública explica el formato MH-XXXXX-XXXXX, los dos bloques alfanuméricos y la necesidad de incluir ambos guiones. Ejemplo ficticio en el campo. Sin cambios en autenticación, padrón, datos ni dashboard. Rollback: revertir este cambio de texto.
