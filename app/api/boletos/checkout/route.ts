@@ -27,7 +27,7 @@ export async function POST(req:NextRequest){try{
  let intent:Stripe.PaymentIntent;
  if(o.provider_checkout_id){intent=await stripe.paymentIntents.retrieve(String(o.provider_checkout_id));}
  else{
-  intent=await stripe.paymentIntents.create({amount:Number(o.amount_cents),currency:String(o.currency).toLowerCase(),payment_method_types:['card'],metadata:{order_id:orderId,event_slug:keys.mode==='test'?'halloween-2026-sandbox':'halloween-2026'},description:'Milhano Halloween 2026 — Boletos'}, {idempotencyKey:'milhano-ticketing-pi-'+orderId});
+  intent=await stripe.paymentIntents.create({amount:Number(o.amount_cents),currency:String(o.currency).toLowerCase(),payment_method_types:['card'],metadata:{order_id:orderId,event_slug:String(e.slug)},description:'Milhano Navidad 2026 — Boletos'}, {idempotencyKey:'milhano-ticketing-pi-'+orderId});
   await sql`update ticketing.orders set provider_checkout_id=${intent.id},status='open',updated_at=now() where id=${orderId} and provider_checkout_id is null`;
  }
  if(intent.livemode!==(keys.mode==='live')||intent.status==='succeeded'||intent.status==='canceled'||!intent.client_secret)return fail('PAYMENT_INTENT_UNAVAILABLE',409);
