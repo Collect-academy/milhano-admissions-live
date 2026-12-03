@@ -2,6 +2,10 @@
 
 Registro obligatorio y acumulativo. **Cada commit que cambie comportamiento, datos, SQL, seguridad, integraciones o interfaz debe agregar una entrada**. No borrar entradas anteriores. Versiones antiguas en docs/MILHANO_PROJECT_NOTES.md y CAMBIOS_* son antecedentes, no estado actual.
 
+## 2026-12-03 — Navidad: cierre de ventas el lunes 7 de diciembre
+
+- Último día de venta: lunes 7 dic, hasta las 23:59; cierre efectivo 8 dic 00:00 hora de Mérida. Apertura 4 dic 12:00, horarios del festival, inventario y máscara sin cambios.
+
 ## 2026-12-03 — Navidad: 110 boletos iniciales y apertura al mediodía
 
 - Se bloquea la fila G (111–130) sin eliminar registros. El mapa se deriva del inventario activo y se amplía al habilitar una fila completa en Supabase, sin redeploy. La máscara excluye también los asientos bloqueados.
