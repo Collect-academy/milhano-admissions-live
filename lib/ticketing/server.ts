@@ -1,11 +1,11 @@
 import {ticketMode} from '@/lib/ticketing/mode';
 import {NextRequest,NextResponse} from 'next/server';
 import {sql} from '@/lib/ticketing/db';
-export const EVENT_SLUG=ticketMode()==='test'?'halloween-2026-sandbox':'halloween-2026';
+export const EVENT_SLUG=ticketMode()==='test'?'navidad-2026-sandbox':'navidad-2026';
 export function ip(req:NextRequest):string{return (req.headers.get('x-real-ip')||req.headers.get('x-forwarded-for')?.split(',')[0]||'unknown').trim().slice(0,100)}
 export function token(req:NextRequest):string{return req.cookies.get('milhano_ticket_family')?.value||''}
 export async function event(){
- const rows=await sql`select id,title,price_cents,currency,max_per_family,hold_seconds,sales_enabled,access_enabled,sale_policy,opens_at,closes_at,environment,now() as db_now from ticketing.events where slug=${EVENT_SLUG} limit 1`;
+ const rows=await sql`select id,slug,title,price_cents,currency,max_per_family,hold_seconds,sales_enabled,access_enabled,sale_policy,opens_at,closes_at,environment,now() as db_now from ticketing.events where slug=${EVENT_SLUG} limit 1`;
  if(!rows.length)throw new Error('EVENT_NOT_CONFIGURED');
  if(rows[0].environment!==(ticketMode()==='test'?'sandbox':'live'))throw new Error('EVENT_MODE_MISMATCH');
  return rows[0];
