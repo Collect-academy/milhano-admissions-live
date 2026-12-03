@@ -2,6 +2,10 @@
 
 Registro obligatorio y acumulativo. **Cada commit que cambie comportamiento, datos, SQL, seguridad, integraciones o interfaz debe agregar una entrada**. No borrar entradas anteriores. Versiones antiguas en docs/MILHANO_PROJECT_NOTES.md y CAMBIOS_* son antecedentes, no estado actual.
 
+## 2026-12-03 — Reinscripción: formato del código familiar
+
+- La pantalla pública explica el formato MH-XXXXX-XXXXX, los dos bloques alfanuméricos y la necesidad de incluir ambos guiones. Ejemplo ficticio en el campo. Sin cambios en autenticación, padrón, datos ni dashboard. Rollback: revertir este cambio de texto.
+
 ## 2026-12-02 — Encuestas dentro de Alumnos y exportaciones
 
 - Navegación: Alumnos → Encuestas → Encuesta de reinscripción anticipada. La ruta anterior /reinscripciones redirige conservando el filtro. Sin consulta en el catálogo ni prefetch. Exportación CSV UTF-8 con BOM y XLSX OpenXML real, una fila por familia del filtro vigente; no incluye códigos de acceso. Descargas server-only con rol admin/viewer y permiso Alumnos; CSV protege contra fórmulas y XLSX utiliza texto explícito. Sin nuevas dependencias, cambios SQL ni alteración de las respuestas. Rollback: revertir frontend.
