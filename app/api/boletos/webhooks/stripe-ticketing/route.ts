@@ -6,8 +6,8 @@ export async function POST(req:NextRequest){
  const signature=req.headers.get('stripe-signature');if(!signature)return reply({error:'MISSING_SIGNATURE'},400);
  const body=await req.text();
  const configs=[
-  {mode:'test',key:process.env.STRIPE_TICKETING_SECRET_KEY,secret:process.env.STRIPE_TICKETING_WEBHOOK_SECRET,slug:'halloween-2026-sandbox',environment:'sandbox'},
-  {mode:'live',key:process.env.STRIPE_TICKETING_LIVE_SECRET_KEY,secret:process.env.STRIPE_TICKETING_LIVE_WEBHOOK_SECRET,slug:'halloween-2026',environment:'live'},
+  {mode:'test',key:process.env.STRIPE_TICKETING_SECRET_KEY,secret:process.env.STRIPE_TICKETING_WEBHOOK_SECRET,slugs:['halloween-2026-sandbox','navidad-2026-sandbox'],environment:'sandbox'},
+  {mode:'live',key:process.env.STRIPE_TICKETING_LIVE_SECRET_KEY,secret:process.env.STRIPE_TICKETING_LIVE_WEBHOOK_SECRET,slugs:['halloween-2026','navidad-2026'],environment:'live'},
  ] as const;
  let verified:{stripe:Stripe,event:Stripe.Event,config:(typeof configs)[number]}|null=null;
  for(const config of configs){
@@ -25,7 +25,7 @@ export async function POST(req:NextRequest){
   if(pi.livemode!==(config.mode==='live')||!orderId||!/^[0-9a-f-]{36}$/i.test(orderId))return reply({error:'ORDER_ID_MISSING_OR_MODE_MISMATCH'},400);
   const rows=await sql`select o.id,o.amount_cents,o.currency,o.provider,o.provider_checkout_id,e.slug,e.environment from ticketing.orders o join ticketing.reservations r on r.id=o.reservation_id join ticketing.events e on e.id=r.event_id where o.id=${orderId}::uuid`;
   const o=rows[0];
-  if(!o||o.provider!=='stripe'||o.provider_checkout_id!==pi.id||o.slug!==config.slug||o.environment!==config.environment||Number(o.amount_cents)!==pi.amount||String(o.currency).toLowerCase()!==pi.currency||pi.metadata?.event_slug!==config.slug)return reply({error:'ORDER_MISMATCH'},400);
+  if(!o||o.provider!=='stripe'||o.provider_checkout_id!==pi.id||!config.slugs.some(slug=>slug===o.slug)||o.environment!==config.environment||Number(o.amount_cents)!==pi.amount||String(o.currency).toLowerCase()!==pi.currency||pi.metadata?.event_slug!==o.slug)return reply({error:'ORDER_MISMATCH'},400);
   if(event.type==='payment_intent.payment_failed')return reply({received:true,retryAllowed:true});
   const success=pi.status==='succeeded';if(!success&&pi.status!=='canceled')return reply({received:true,pending:true});
   const settled=await sql`select ticketing.settle_order(${orderId}::uuid,${event.id},${success},${sql.json({verification:'server_verified',intentId:pi.id,mode:config.mode,stripeEventCreated:event.created})}::jsonb) as status`;
