@@ -146,3 +146,8 @@ El PR de reorganización conserva todas las rutas anteriores. `/campanas` es ana
 ### Encuestas — 2026-12-02
 
 Alumnos → Encuestas (`/alumnos/encuestas`) → Encuesta de reinscripción anticipada (`/alumnos/encuestas/reinscripcion-anticipada`). Exportación CSV/XLSX desde `/api/alumnos/encuestas/reinscripcion-anticipada/export?format=csv|xlsx&status=all|early|later|no|unsure|unanswered`. Requiere rol admin/viewer y acceso al módulo Alumnos. Sin códigos familiares, sin cron, sin consulta del catálogo. El formulario público `/reinscripcion` no cambia.
+
+
+### Festival de Navidad 2026 — boletaje
+
+`/boletos` selecciona `navidad-2026` en modo LIVE. Inventario de 130 asientos numerados en filas A–G más 10 lugares reservados, pasillo central y geometría de Halloween intactos. 67 familias activas, 81 alumnos, un código de administración; mismos códigos familiares. Venta pública: 4 dic 18:00 a 10 dic 23:59 (America/Merida). Administración puede comprar antes de la apertura; el servidor oculta disponibilidad real y compras propias a padres hasta la apertura. Consulta cada 3 s mientras la página está activa. Festival 11 dic: alumnos 19:30, inicio 20:00. Precio heredado $40 MXN, 20 boletos por familia, reserva hasta 10 min o cierre de venta. Stripe mantiene claves LIVE y endpoint `/api/boletos/webhooks/stripe-ticketing`; valida el slug de la orden y del PaymentIntent y acepta histórico de Halloween por ambiente. No se borraron pagos históricos. No se creó cargo de prueba. Rollback frontend: revertir el commit y volver a seleccionar Halloween; inventarios permanecen separados.
