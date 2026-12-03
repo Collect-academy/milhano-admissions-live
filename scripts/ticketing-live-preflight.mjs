@@ -18,21 +18,21 @@ else{
   const ev=rows[0];check('Live event exists with separate environment',ev?.environment==='live');
   if(ev){
    const counts=await sql`select (select count(*) from ticketing.seats where event_id=${ev.id})::int as seats,(select count(*) from ticketing.families where event_id=${ev.id})::int as families,(select count(*) from ticketing.students s join ticketing.families f on f.id=s.family_id where f.event_id=${ev.id})::int as students,(select count(*) from ticketing.reservations where event_id=${ev.id})::int as reservations,(select count(*) from ticketing.orders o join ticketing.reservations r on r.id=o.reservation_id where r.event_id=${ev.id})::int as orders`;
-   check('130 LIVE seats',counts[0].seats===130,String(counts[0].seats));
+   check('130 LIVE seats, including expansion row',counts[0].seats===130,String(counts[0].seats));
    check('68 LIVE families and 81 students',counts[0].families===68&&counts[0].students===81,`${counts[0].families} families/${counts[0].students} students`);
    check('LIVE inventory starts clean',counts[0].reservations===0&&counts[0].orders===0);
    const admins=await sql`select count(*)::int as total from ticketing.families where event_id=${ev.id} and is_ticketing_admin=true`;
    check('One LIVE admin family',admins[0].total===1);
    check('No fake test families in Live',(await sql`select count(*)::int as n from ticketing.families where event_id=${ev.id} and public_code in ('test-team-a','test-team-b')`)[0].n===0);
-   const opening='2026-12-05T00:00:00.000Z',closing='2026-12-11T05:59:00.000Z';
-   check('Sale window: Mérida Dec 4 18:00 to Dec 10 23:59',new Date(ev.opens_at).toISOString()===opening&&new Date(ev.closes_at).toISOString()===closing);
+   const opening='2026-12-04T18:00:00.000Z',closing='2026-12-11T05:59:00.000Z';
+   check('Sale window: Mérida Dec 4 12:00 to Dec 10 23:59',new Date(ev.opens_at).toISOString()===opening&&new Date(ev.closes_at).toISOString()===closing);
    check('Read access enabled',ev.access_enabled===true);
    check('Policy allows normal families only during window',ev.sale_policy==='all');
    // 4 hypothetical timestamps: evaluate the same gate predicate WITHOUT toggling DB flags or writing records.
    const scenarios=[
-    {at:'2026-12-04T23:59:59Z',admin:false,expect:false},
-    {at:'2026-12-04T23:59:59Z',admin:true,expect:true},
-    {at:'2026-12-05T00:00:00Z',admin:false,expect:true},
+    {at:'2026-12-04T17:59:59Z',admin:false,expect:false},
+    {at:'2026-12-04T17:59:59Z',admin:true,expect:true},
+    {at:'2026-12-04T18:00:00Z',admin:false,expect:true},
     {at:'2026-12-11T05:59:00Z',admin:false,expect:false},
     {at:'2026-12-11T05:59:00Z',admin:true,expect:false},
    ];
