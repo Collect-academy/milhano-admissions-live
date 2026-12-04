@@ -53,7 +53,7 @@ export async function proxy(request: NextRequest) {
     pathname.startsWith("/api/after-school/register") ||
     pathname.startsWith("/api/after-school/availability");
 
-  const isPublicOpenHouseRoute = pathname === "/open-house/registro" || pathname === "/api/open-house/public" || pathname === "/open-house/pasadia" || pathname === "/api/open-house/pasadia" || pathname === "/open-house/retroalimentacion" || pathname === "/api/open-house/retroalimentacion";
+  const isPublicOpenHouseRoute = pathname === "/open-house/registro" || pathname === "/api/open-house/public" || pathname === "/open-house/pasadia" || pathname === "/api/open-house/pasadia" || pathname === "/open-house/retroalimentacion" || pathname === "/api/open-house/retroalimentacion" || pathname === "/open-house/diciembre" || pathname === "/open-house/diciembre/aviso-de-privacidad" || pathname === "/api/open-house/diciembre";
 
   const isPublicReenrollmentRoute = pathname === "/reinscripcion" || pathname === "/api/reinscripcion/familia";
   if (isPublicAfterSchoolRoute || isPublicTicketingRoute || isPublicOpenHouseRoute || isPublicReenrollmentRoute) {
