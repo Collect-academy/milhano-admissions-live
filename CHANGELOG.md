@@ -2,6 +2,10 @@
 
 Registro obligatorio y acumulativo. **Cada commit que cambie comportamiento, datos, SQL, seguridad, integraciones o interfaz debe agregar una entrada**. No borrar entradas anteriores. Versiones antiguas en docs/MILHANO_PROJECT_NOTES.md y CAMBIOS_* son antecedentes, no estado actual.
 
+## 2026-12-04 — Open House DIC 2026: corrección del aviso de privacidad
+
+- Se retira el teléfono no confirmado y se conservan exclusivamente el WhatsApp 999 139 8942 y el correo administracion@milhanoschool.com.mx como contactos de administración, con enlaces directos. Redacción neutral sobre herramientas tecnológicas, sin afirmaciones geográficas sobre el procesamiento. Sin cambios en finalidades, consentimiento, backend, SQL o GHL. Corrección previa a producción; rollback mediante revert.
+
 ## 2026-12-04 — Open House DIC 2026: miniform externo
 
 - Nuevo registro público branded y aviso de privacidad específico, consentimiento obligatorio en cliente/servidor, nombre tutor, correo, WhatsApp y grado de interés. Ruta independiente, no cambia check-in/agenda noviembre. Fragmento WhatsApp, fallback manual, móvil/iOS legacy, rate limit y registro privado único por teléfono.
