@@ -2,6 +2,16 @@
 
 Registro obligatorio y acumulativo. **Cada commit que cambie comportamiento, datos, SQL, seguridad, integraciones o interfaz debe agregar una entrada**. No borrar entradas anteriores. Versiones antiguas en docs/MILHANO_PROJECT_NOTES.md y CAMBIOS_* son antecedentes, no estado actual.
 
+## 2026-12-04 — Open House DIC 2026: corrección del aviso de privacidad
+
+- Se retira el teléfono no confirmado y se conservan exclusivamente el WhatsApp 999 139 8942 y el correo administracion@milhanoschool.com.mx como contactos de administración, con enlaces directos. Redacción neutral sobre herramientas tecnológicas, sin afirmaciones geográficas sobre el procesamiento. Sin cambios en finalidades, consentimiento, backend, SQL o GHL. Corrección previa a producción; rollback mediante revert.
+
+## 2026-12-04 — Open House DIC 2026: miniform externo
+
+- Nuevo registro público branded y aviso de privacidad específico, consentimiento obligatorio en cliente/servidor, nombre tutor, correo, WhatsApp y grado de interés. Ruta independiente, no cambia check-in/agenda noviembre. Fragmento WhatsApp, fallback manual, móvil/iOS legacy, rate limit y registro privado único por teléfono.
+- GHL: comprobación GET de pipeline y catálogo de campos (HTTP 200); usa exclusivamente OPENHOUSE DIC 2026 / Agendado, nota de datos y consentimiento y nombre de oportunidad con grado. No cambia datos globales ni otros pipelines, no crea contacto o cita, conserva etapas avanzadas, no reintentos ciegos. No n8n. SQL aditivo en supabase/migrations/20261204_openhouse_dec2026_miniform.sql. Vista admin de reconciliación.
+- Validación pendiente: CI TypeScript/build, despliegue Vercel y prueba integral con contacto de prueba autorizado; confirmar identidad jurídica del responsable y aviso con administración. No afirmar mensajes entregados. Rollback: revertir código sin borrar recibos ni alterar oportunidades existentes.
+
 ## 2026-12-04 — Navidad: cierre de ventas al mediodía del lunes 7
 
 - Cierre efectivo 7 dic 12:00 (mediodía, hora de Mérida). Apertura 4 dic 12:00 y demás parámetros sin cambios.

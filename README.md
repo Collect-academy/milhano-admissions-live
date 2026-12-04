@@ -19,6 +19,13 @@
 - **Zona horaria:** America/Merida. **Regla de cohortes Setter:** corte operativo 14:30; citas y eventos Closer usan fecha real local.
 - **Servicios no verificados directamente:** ejecución/configuración viva de n8n y ElevenLabs y navegación autenticada de Vercel; corroborar antes de operaciones sensibles.
 
+## Open House DIC 2026 — miniform público
+
+- Registro independiente: `/open-house/diciembre`; aviso integral `/open-house/diciembre/aviso-de-privacidad`; revisión privada admin `/open-house/diciembre/registros`. WhatsApp precargable mediante fragmento `#wa={{contact.phone}}` (no query string), editable; no búsqueda pública de contactos. Cierre en línea 11 dic 11:00 Mérida.
+- Datos: WhatsApp mexicano, tutor, email, grado de interés (P1–P6/S1–S3/Preparatoria), aceptación obligatoria versionada. Recibo local en esquema privado openhouse_dec2026, único por teléfono, rate limit compartido; nunca guarda datos en Git.
+- GHL verificado 4 dic: pipeline OPENHOUSE DIC 2026 b1LWvtSjLQslRdEN2ZUl, Agendado 679475e5-ee7d-4c64-ae99-ab8b24d838bd. Solo contacto existente único por WhatsApp (CTWA), nota con datos y consentimiento, oportunidad nueva o avance New Lead/No contesta hacia Agendado. No crea cita, no sobrescribe contacto ni campos de otros eventos, no reabre cerradas ni activa Sofía deliberadamente. Sin n8n. La entrega de mensajes depende de workflows GHL vigentes.
+- Registro local antes de sincronización after(); estados pending/processing/confirmed/review. Recepción pública no equivale a confirmación CRM; revisar pendientes desde vista admin y conciliar antes de reintentar manualmente. No reintentos ciegos. No tocar el módulo de noviembre. Verificar razón social y aviso con administración antes de publicar campañas.
+
 ## Reinscripciones 2027–2028
 
 Reinscripciones 2027–2028: /reinscripcion (público, código familiar Halloween), /api/reinscripcion/familia (sesión HttpOnly, rate limit, server-only), /alumnos/encuestas/reinscripcion-anticipada (roles admin/viewer y acceso Alumnos). 67 familias, 81 alumnos, una respuesta vigente por familia con historial. Esquema privado reenrollment_family y RPC milhano_reenroll_family_v1 solo service_role. Padrón privado, no datos personales en GitHub. Sin cron, n8n, GHL, Cometa API ni firma electrónica. Menú sin prefetch para esta ruta. El interruptor settings.enabled permite cierre inmediato; rollback frontend por revert. No contar intención como pago. Prueba inicial de interfaz a cargo del usuario; pruebas SQL transaccionales de login, decisiones, reconocimiento y deduplicación aprobadas.
