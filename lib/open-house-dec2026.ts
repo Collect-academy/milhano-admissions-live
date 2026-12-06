@@ -9,7 +9,11 @@ export const grades: Record<string,string> = {
  s1:"1° de Secundaria",s2:"2° de Secundaria",s3:"3° de Secundaria",prep:"Preparatoria"
 };
 const locationId="ZzRtp9n8n76ARy99VzJc";
-const pipelineId="b1LWvtSjLQslRdEN2ZUl";
+export const DEC_PIPELINE_ID="b1LWvtSjLQslRdEN2ZUl";
+const pipelineId=DEC_PIPELINE_ID;
+const registrationTag="openhouse2_registrado";
+const attended="0e062585-61e3-4c3a-a025-8d53d35ffc77";
+const ads:Record<string,{name:string;group:string}>=Object.fromEntries([["120251370453270182","01 — Qué tiene diferente Milhano","Proven Winners"],["120251371329650182","03 — Vender una idea","Proven Winners"],["120251371193030182","D1 Reapertura","Creative Testing A"],["120251371252370182","D2 Éxito Cloe","Creative Testing A"],["120251374145770182","D3 Sofia","Creative Testing A"],["120251374444770182","D5 Alice","Creative Testing A"],["120251377362020182","D6 Abigail","Creative Testing A"],["120251376398910182","D6 Abigail (ID anterior)","Creative Testing A"],["120251376399830182","D4 Oliva","Creative Testing B"],["120251374372130182","D7 Oscar","Creative Testing B"],["120251374395470182","D8 Teresa","Creative Testing B"],["120251374447690182","D9 Mix 01","Creative Testing B"],["120251374461460182","D9 Mix 02","Creative Testing B"],["120251374475010182","OH-01 Mejores promociones","Retargeting"],["120251374784590182","OH-02 Última oportunidad","Retargeting"],["120251376400130182","RT · Qué tiene diferente Milhano","Retargeting"],["120251376400140182","RT · Vender una idea","Retargeting"]].map(([id,name,group])=>[id,{name,group}]));
 const agendado="679475e5-ee7d-4c64-ae99-ab8b24d838bd";
 const early=new Set(["536019b1-cebf-4098-ad7c-a9c10a9e0edc","73a3dc50-d671-4680-8f1b-c9c9ef5f2285"]);
 export const registrationClosed=()=>Date.now()>=Date.parse("2026-12-11T11:00:00-06:00");
@@ -68,6 +72,7 @@ export async function syncRegistration(id:string){
    if(result.opportunities.length>1)throw new SyncError("Múltiples oportunidades en diciembre; revisar.");
    const existing=result.opportunities[0] as Obj|undefined;
    if(existing){oid=String(existing.id);if(existing.status!=="open"&&!["won"].includes(String(existing.status)))throw new SyncError("Oportunidad cerrada; no se reabre.");}
+   if(existing)await storeDecAttributions(sql,[existing]);
    // Do not overwrite global contact name/email, other campaigns or old consent fields.
    // Campaign data is recorded in the new opportunity and a dated CRM note.
    const note=await ghl(token,"POST","/contacts/"+encodeURIComponent(cid)+"/notes",{title:"Open House DIC 2026 · Registro web",body:["Registro "+row.id,"Tutor: "+row.guardian,"Correo: "+row.email,"WhatsApp: +52"+row.phone,"Grado de interés: "+grades[row.grade],"Aviso aceptado: "+CONSENT_VERSION+" · "+new Date(row.consent_at).toISOString()].map(escapeHtml).join("<br>")});
@@ -92,7 +97,10 @@ export async function syncRegistration(id:string){
    }else if(existing.pipelineStageId!==agendado){
     throw new SyncError("Etapa distinta de Agendado conservada; revisar registro.");
    }
-   await sql`update openhouse_dec2026.registrations set state='confirmed',contact_id=${cid},opportunity_id=${oid},note_id=${nid},detail='Registro y oportunidad verificados; entrega de WhatsApp no verificada.',updated_at=now() where id=${id} and state='processing'`;
+   // Add (never replace) tags only after the correct event opportunity is verified.
+   const tagged=await ghl(token,"POST","/contacts/"+encodeURIComponent(cid)+"/tags",{tags:[registrationTag]});
+   if(!Array.isArray(tagged.tags)||!tagged.tags.some((tag:unknown)=>typeof tag==="string"&&tag.toLowerCase()===registrationTag))throw new SyncError("Etiqueta de registro no verificada; revisar GHL antes de reintentar.");
+   await sql`update openhouse_dec2026.registrations set state='confirmed',contact_id=${cid},opportunity_id=${oid},note_id=${nid},detail='Registro, oportunidad y etiqueta openhouse2_registrado verificados; entrega de WhatsApp no verificada.',updated_at=now() where id=${id} and state='processing'`;
   }catch(e){
    const detail=e instanceof SyncError?e.message:"API/credencial no disponible o resultado incierto; verificar antes de reintentar.";
    await sql`update openhouse_dec2026.registrations set state='review',contact_id=${cid},opportunity_id=${oid},note_id=${nid},detail=${detail},updated_at=now() where id=${id} and state='processing'`;
@@ -101,4 +109,56 @@ export async function syncRegistration(id:string){
 }
 export async function listRegistrations(){
  const sql=db();try{return await sql<Row[]>`select * from openhouse_dec2026.registrations order by consent_at desc limit 1000`;}finally{await sql.end({timeout:2});}
+}
+
+/** Persist only unambiguous, campaign-specific opportunity evidence. Never replace an existing Ad ID. */
+async function storeDecAttributions(sql:ReturnType<typeof db>,opps:Obj[]){
+ const rows=opps.flatMap(o=>{
+  if(o.pipelineId!==pipelineId||typeof o.id!=="string"||typeof o.contactId!=="string")return [];
+  const ids=[...new Set<string>((Array.isArray(o.attributions)?o.attributions:[]).map((a:Obj)=>String(a.utmAdId??"")).filter((id:string)=>Object.prototype.hasOwnProperty.call(ads,id)))];
+  return ids.length===1?[{opportunity_id:o.id as string,contact_id:o.contactId as string,ad_id:ids[0]}]:[];
+ });
+ if(rows.length)await sql`insert into openhouse_dec2026.ad_attribution ${sql(rows,"opportunity_id","contact_id","ad_id")} on conflict(opportunity_id) do nothing`;
+}
+export async function getDecCampaignReport(){
+ const sql=db();
+ try{
+  const token=await readToken();
+  const opps:Obj[]=[];
+  let expected:number|null=null;
+  for(let page=1;page<=20;page++){
+   const result=await ghl(token,"POST","/opportunities/search",{locationId,limit:100,page,filters:[{field:"pipeline_id",operator:"eq",value:pipelineId}]});
+   if(!Array.isArray(result.opportunities)||!Number.isInteger(Number(result.total))||Number(result.total)<0||result.opportunities.some((o:Obj)=>o.pipelineId!==pipelineId||!o.contactId||!o.id))throw new Error("GHL incompleto");
+   if(expected===null)expected=Number(result.total);
+   if(expected!==Number(result.total))throw new Error("GHL cambió durante la consulta");
+   opps.push(...result.opportunities);
+   if(opps.length>=expected)break;
+   if(!result.opportunities.length)throw new Error("Paginación incompleta");
+  }
+  if(opps.length!==expected||new Set(opps.map(o=>o.id)).size!==expected)throw new Error("Cohorte incompleta");
+  await storeDecAttributions(sql,opps);
+  const [attribution,regs]=await Promise.all([
+   sql<{opportunity_id:string;contact_id:string;ad_id:string}[]>`select opportunity_id,contact_id,ad_id from openhouse_dec2026.ad_attribution`,
+   sql<{id:string;contact_id:string|null;opportunity_id:string|null;state:string}[]>`select id,contact_id,opportunity_id,state from openhouse_dec2026.registrations`
+  ]);
+  const lookup=new Map(attribution.map(a=>[a.opportunity_id,a]));
+  const byContact=new Map<string,Obj[]>();
+  for(const o of opps){const id=String(o.contactId);const list=byContact.get(id)??[];list.push(o);byContact.set(id,list);}
+  const matched=new Set<string>();
+  const members=[...byContact].map(([id,list])=>{
+   const known=[...new Set(list.map(o=>lookup.get(String(o.id))).filter(a=>a?.contact_id===id).map(a=>a!.ad_id))];
+   const adId=known.length===1?known[0]:null;
+   const ids=new Set(list.map(o=>String(o.id)));
+   const forms=regs.filter(r=>r.contact_id===id||!!r.opportunity_id&&ids.has(r.opportunity_id));
+   forms.forEach(r=>matched.add(r.id));
+   const stageRegistered=list.some(o=>[agendado,attended].includes(o.pipelineStageId));
+   return {id,opportunityId:String(list[0].id),name:String(list[0].name??"Sin nombre"),createdAt:String(list[0].createdAt??""),adId,adName:adId?(ads[adId]?.name??adId):"Sin atribución verificable",group:adId?(ads[adId]?.group??"Sin conjunto"):"Sin atribución",stage:list.some(o=>o.pipelineStageId===attended)?"Asistido":stageRegistered?"Agendado":list.some(o=>o.pipelineStageId==="536019b1-cebf-4098-ad7c-a9c10a9e0edc")?"New Lead":list.some(o=>o.pipelineStageId==="73a3dc50-d671-4680-8f1b-c9c9ef5f2285")?"No contesta":"Otra etapa",registered:forms.length>0,tagVerified:forms.some(r=>r.state==="confirmed"),stageRegistered,attended:list.some(o=>o.pipelineStageId===attended),needsReview:forms.some(r=>r.state!=="confirmed"),opportunities:list.length};
+  });
+  members.sort((a,b)=>b.createdAt.localeCompare(a.createdAt)||a.id.localeCompare(b.id));
+  const groups=new Map<string,{id:string;name:string;group:string;leads:number;registered:number;tagVerified:number;attended:number}>();
+  for(const [id,ad] of Object.entries(ads))groups.set(id,{id,...ad,leads:0,registered:0,tagVerified:0,attended:0});
+  groups.set("unknown",{id:"unknown",name:"Sin atribución verificable",group:"Sin atribución",leads:0,registered:0,tagVerified:0,attended:0});
+  for(const m of members){const g=groups.get(m.adId??"unknown")??groups.get("unknown")!;g.leads++;g.registered+=Number(m.registered);g.tagVerified+=Number(m.tagVerified);g.attended+=Number(m.attended);}
+  return {opportunities:opps.length,leads:members.length,attributed:members.filter(m=>m.adId).length,registered:members.filter(m=>m.registered).length,tagVerified:members.filter(m=>m.tagVerified).length,stageRegistered:members.filter(m=>m.stageRegistered).length,attended:members.filter(m=>m.attended).length,forms:regs.length,unlinked:regs.filter(r=>!matched.has(r.id)).length,review:regs.filter(r=>r.state!=="confirmed").length,groups:[...groups.values()].filter(g=>g.leads>0||g.id!=="120251376398910182").sort((a,b)=>b.leads-a.leads||a.group.localeCompare(b.group)||a.name.localeCompare(b.name)),members};
+ }finally{await sql.end({timeout:2});}
 }
