@@ -2,6 +2,11 @@
 
 Registro obligatorio y acumulativo. **Cada commit que cambie comportamiento, datos, SQL, seguridad, integraciones o interfaz debe agregar una entrada**. No borrar entradas anteriores. Versiones antiguas en docs/MILHANO_PROJECT_NOTES.md y CAMBIOS_* son antecedentes, no estado actual.
 
+## 2026-12-05 — Open House DIC 2026: tag y tracking por anuncio
+
+- Miniform añade `openhouse2_registrado` por API aditiva tras validar consentimiento y coincidencia única de WhatsApp. Verifica respuesta o consulta contacto; registra `tag_confirmed_at` por separado de `state`. No bloquea tag por duplicados de oportunidad o nota; conserva oportunidades existentes y marca revisión cuando corresponde. Dos workflows GHL operados externamente, sin n8n adicional.
+- Campañas: nueva cohorte diciembre, reporte en vivo por Ad Set/Ad ID, contactos únicos y formularios vinculados, tag verificada, etapas de registro/asistencia, hitos posteriores verificables. Conserva pertenencia y atribución inequívoca; no deduce gasto ni CAPI. Datos iniciales: 15 oportunidades, 12 contactos, 15 atribuciones. Noviembre y sus rutas intactos. Migraciones SQL aditivas aplicadas; rollback por revert de aplicación, conservar datos.
+
 ## 2026-12-04 — Open House DIC 2026: corrección del aviso de privacidad
 
 - Se retira el teléfono no confirmado y se conservan exclusivamente el WhatsApp 999 139 8942 y el correo administracion@milhanoschool.com.mx como contactos de administración, con enlaces directos. Redacción neutral sobre herramientas tecnológicas, sin afirmaciones geográficas sobre el procesamiento. Sin cambios en finalidades, consentimiento, backend, SQL o GHL. Corrección previa a producción; rollback mediante revert.
