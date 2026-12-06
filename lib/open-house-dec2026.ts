@@ -72,7 +72,7 @@ export async function syncRegistration(id:string){
    if(result.opportunities.length>1)throw new SyncError("Múltiples oportunidades en diciembre; revisar.");
    const existing=result.opportunities[0] as Obj|undefined;
    if(existing){oid=String(existing.id);if(existing.status!=="open"&&!["won"].includes(String(existing.status)))throw new SyncError("Oportunidad cerrada; no se reabre.");}
-   if(existing)await storeDecAttributions(sql,[existing]);
+   if(existing){try{await storeDecAttributions(sql,[existing]);}catch{/* Analytics reconciliation must not block registration. */}}
    // Do not overwrite global contact name/email, other campaigns or old consent fields.
    // Campaign data is recorded in the new opportunity and a dated CRM note.
    const note=await ghl(token,"POST","/contacts/"+encodeURIComponent(cid)+"/notes",{title:"Open House DIC 2026 · Registro web",body:["Registro "+row.id,"Tutor: "+row.guardian,"Correo: "+row.email,"WhatsApp: +52"+row.phone,"Grado de interés: "+grades[row.grade],"Aviso aceptado: "+CONSENT_VERSION+" · "+new Date(row.consent_at).toISOString()].map(escapeHtml).join("<br>")});
@@ -100,6 +100,7 @@ export async function syncRegistration(id:string){
    // Add (never replace) tags only after the correct event opportunity is verified.
    const tagged=await ghl(token,"POST","/contacts/"+encodeURIComponent(cid)+"/tags",{tags:[registrationTag]});
    if(!Array.isArray(tagged.tags)||!tagged.tags.some((tag:unknown)=>typeof tag==="string"&&tag.toLowerCase()===registrationTag))throw new SyncError("Etiqueta de registro no verificada; revisar GHL antes de reintentar.");
+   try{await storeDecAttributions(sql,[{id:oid,contactId:cid,pipelineId,createdAt:existing?.createdAt??row.consent_at}]);}catch{/* Analytics can be reconciled separately. */}
    await sql`update openhouse_dec2026.registrations set state='confirmed',contact_id=${cid},opportunity_id=${oid},note_id=${nid},detail='Registro, oportunidad y etiqueta openhouse2_registrado verificados; entrega de WhatsApp no verificada.',updated_at=now() where id=${id} and state='processing'`;
   }catch(e){
    const detail=e instanceof SyncError?e.message:"API/credencial no disponible o resultado incierto; verificar antes de reintentar.";
@@ -113,6 +114,8 @@ export async function listRegistrations(){
 
 /** Persist only unambiguous, campaign-specific opportunity evidence. Never replace an existing Ad ID. */
 async function storeDecAttributions(sql:ReturnType<typeof db>,opps:Obj[]){
+ const cohort=opps.flatMap(o=>o.pipelineId===pipelineId&&typeof o.id==="string"&&typeof o.contactId==="string"?[{pipeline_id:pipelineId,opportunity_id:o.id as string,contact_id:o.contactId as string,first_observed_at:o.createdAt&&!Number.isNaN(Date.parse(String(o.createdAt)))?new Date(o.createdAt).toISOString():null}]:[]);
+ if(cohort.length)await sql`insert into public.milhano_campaign_members_v1 ${sql(cohort,"pipeline_id","opportunity_id","contact_id","first_observed_at")} on conflict(pipeline_id,opportunity_id) do nothing`;
  const rows=opps.flatMap(o=>{
   if(o.pipelineId!==pipelineId||typeof o.id!=="string"||typeof o.contactId!=="string")return [];
   const ids=[...new Set<string>((Array.isArray(o.attributions)?o.attributions:[]).map((a:Obj)=>String(a.utmAdId??"")).filter((id:string)=>Object.prototype.hasOwnProperty.call(ads,id)))];
@@ -137,11 +140,30 @@ export async function getDecCampaignReport(){
   }
   if(opps.length!==expected||new Set(opps.map(o=>o.id)).size!==expected)throw new Error("Cohorte incompleta");
   await storeDecAttributions(sql,opps);
-  const [attribution,regs]=await Promise.all([
+  const [attribution,regs,historical,milestones]=await Promise.all([
    sql<{opportunity_id:string;contact_id:string;ad_id:string}[]>`select opportunity_id,contact_id,ad_id from openhouse_dec2026.ad_attribution`,
-   sql<{id:string;contact_id:string|null;opportunity_id:string|null;state:string}[]>`select id,contact_id,opportunity_id,state from openhouse_dec2026.registrations`
+   sql<{id:string;contact_id:string|null;opportunity_id:string|null;state:string}[]>`select id,contact_id,opportunity_id,state from openhouse_dec2026.registrations`,
+   sql<{opportunity_id:string;contact_id:string;first_observed_at:string|null;contact_name:string|null}[]>`select m.opportunity_id,m.contact_id,m.first_observed_at,c.contact_name from public.milhano_campaign_members_v1 m left join public.milhano_contacts c on c.ghl_contact_id=m.contact_id where m.pipeline_id=${pipelineId} and m.contact_id is not null`,
+   sql<{contact_id:string;trial_booked:boolean;trial_attended:boolean;feedback_booked:boolean;closed:boolean}[]>`with cohort as (select * from public.milhano_campaign_members_v1 where pipeline_id=${pipelineId} and contact_id is not null and first_observed_at is not null), ids as (
+    select contact_id,opportunity_id,first_observed_at from cohort
+    union
+    select c.contact_id,l.downstream_opportunity_id,c.first_observed_at from cohort c join public.milhano_campaign_links_v1 l on l.pipeline_id=c.pipeline_id and l.opportunity_id=c.opportunity_id
+   ), appointments as (
+    select i.contact_id,bool_or(a.calendar_id='a0bvCaXgCdVwSrgPELza') trial_booked,bool_or(a.calendar_id='a0bvCaXgCdVwSrgPELza' and a.appointment_status='showed') trial_attended,bool_or(a.calendar_id='Vkw8NTh2ag1QyEzu962b') feedback_booked
+    from ids i join public.vw_milhano_appointment_events_v22 a on coalesce(a.metric_opportunity_id,a.source_opportunity_id)=i.opportunity_id and a.ghl_contact_id=i.contact_id and a.date_added>=i.first_observed_at
+    group by i.contact_id
+   ), closed as (
+    select distinct i.contact_id from ids i join public.vw_milhano_stage_events_metrics e on e.ghl_opportunity_id=i.opportunity_id and e.ghl_contact_id=i.contact_id and e.event_timestamp>=i.first_observed_at
+    join public.milhano_v2_stage_map m on m.stage_id=e.to_stage_id and m.pipeline_id=e.pipeline_id and m.canonical_key='closer_closed_enrolled'
+    where e.is_valid and not coalesce(e.is_inferred,false) and e.event_type='stage_change' and e.from_stage is not null and e.from_stage is distinct from e.to_stage
+   ) select c.contact_id,coalesce(a.trial_booked,false) trial_booked,coalesce(a.trial_attended,false) trial_attended,coalesce(a.feedback_booked,false) feedback_booked,(d.contact_id is not null) closed
+   from (select distinct contact_id from cohort) c left join appointments a using(contact_id) left join closed d using(contact_id)`
   ]);
   const lookup=new Map(attribution.map(a=>[a.opportunity_id,a]));
+  const conversions=new Map(milestones.map(m=>[m.contact_id,m]));
+  const liveCount=opps.length;
+  const liveIds=new Set(opps.map(o=>String(o.id)));
+  for(const m of historical)if(!liveIds.has(m.opportunity_id))opps.push({id:m.opportunity_id,contactId:m.contact_id,name:m.contact_name??"Contacto histórico",createdAt:m.first_observed_at,archived:true});
   const byContact=new Map<string,Obj[]>();
   for(const o of opps){const id=String(o.contactId);const list=byContact.get(id)??[];list.push(o);byContact.set(id,list);}
   const matched=new Set<string>();
@@ -152,13 +174,14 @@ export async function getDecCampaignReport(){
    const forms=regs.filter(r=>r.contact_id===id||!!r.opportunity_id&&ids.has(r.opportunity_id));
    forms.forEach(r=>matched.add(r.id));
    const stageRegistered=list.some(o=>[agendado,attended].includes(o.pipelineStageId));
-   return {id,opportunityId:String(list[0].id),name:String(list[0].name??"Sin nombre"),createdAt:String(list[0].createdAt??""),adId,adName:adId?(ads[adId]?.name??adId):"Sin atribución verificable",group:adId?(ads[adId]?.group??"Sin conjunto"):"Sin atribución",stage:list.some(o=>o.pipelineStageId===attended)?"Asistido":stageRegistered?"Agendado":list.some(o=>o.pipelineStageId==="536019b1-cebf-4098-ad7c-a9c10a9e0edc")?"New Lead":list.some(o=>o.pipelineStageId==="73a3dc50-d671-4680-8f1b-c9c9ef5f2285")?"No contesta":"Otra etapa",registered:forms.length>0,tagVerified:forms.some(r=>r.state==="confirmed"),stageRegistered,attended:list.some(o=>o.pipelineStageId===attended),needsReview:forms.some(r=>r.state!=="confirmed"),opportunities:list.length};
+   const conversion=conversions.get(id);
+   return {id,opportunityId:String(list[0].id),name:String(list[0].name??"Sin nombre"),createdAt:String(list[0].createdAt??""),adId,adName:adId?(ads[adId]?.name??adId):"Sin atribución verificable",group:adId?(ads[adId]?.group??"Sin conjunto"):"Sin atribución",stage:list.some(o=>o.pipelineStageId===attended)?"Asistido":stageRegistered?"Agendado":list.some(o=>o.pipelineStageId==="536019b1-cebf-4098-ad7c-a9c10a9e0edc")?"New Lead":list.some(o=>o.pipelineStageId==="73a3dc50-d671-4680-8f1b-c9c9ef5f2285")?"No contesta":list.every(o=>o.archived)?"Fuera del pipeline":"Otra etapa",registered:forms.length>0,tagVerified:forms.some(r=>r.state==="confirmed"),stageRegistered,attended:list.some(o=>o.pipelineStageId===attended),needsReview:forms.some(r=>r.state!=="confirmed"),trialBooked:!!conversion?.trial_booked,trialAttended:!!conversion?.trial_attended,feedbackBooked:!!conversion?.feedback_booked,closed:!!conversion?.closed,opportunities:list.length};
   });
   members.sort((a,b)=>b.createdAt.localeCompare(a.createdAt)||a.id.localeCompare(b.id));
-  const groups=new Map<string,{id:string;name:string;group:string;leads:number;registered:number;tagVerified:number;attended:number}>();
-  for(const [id,ad] of Object.entries(ads))groups.set(id,{id,...ad,leads:0,registered:0,tagVerified:0,attended:0});
-  groups.set("unknown",{id:"unknown",name:"Sin atribución verificable",group:"Sin atribución",leads:0,registered:0,tagVerified:0,attended:0});
-  for(const m of members){const g=groups.get(m.adId??"unknown")??groups.get("unknown")!;g.leads++;g.registered+=Number(m.registered);g.tagVerified+=Number(m.tagVerified);g.attended+=Number(m.attended);}
-  return {opportunities:opps.length,leads:members.length,attributed:members.filter(m=>m.adId).length,registered:members.filter(m=>m.registered).length,tagVerified:members.filter(m=>m.tagVerified).length,stageRegistered:members.filter(m=>m.stageRegistered).length,attended:members.filter(m=>m.attended).length,forms:regs.length,unlinked:regs.filter(r=>!matched.has(r.id)).length,review:regs.filter(r=>r.state!=="confirmed").length,groups:[...groups.values()].filter(g=>g.leads>0||g.id!=="120251376398910182").sort((a,b)=>b.leads-a.leads||a.group.localeCompare(b.group)||a.name.localeCompare(b.name)),members};
+  const groups=new Map<string,{id:string;name:string;group:string;leads:number;registered:number;tagVerified:number;attended:number;trialBooked:number;trialAttended:number;feedbackBooked:number;closed:number}>();
+  for(const [id,ad] of Object.entries(ads))groups.set(id,{id,...ad,leads:0,registered:0,tagVerified:0,attended:0,trialBooked:0,trialAttended:0,feedbackBooked:0,closed:0});
+  groups.set("unknown",{id:"unknown",name:"Sin atribución verificable",group:"Sin atribución",leads:0,registered:0,tagVerified:0,attended:0,trialBooked:0,trialAttended:0,feedbackBooked:0,closed:0});
+  for(const m of members){const g=groups.get(m.adId??"unknown")??groups.get("unknown")!;g.leads++;g.registered+=Number(m.registered);g.tagVerified+=Number(m.tagVerified);g.attended+=Number(m.attended);g.trialBooked+=Number(m.trialBooked);g.trialAttended+=Number(m.trialAttended);g.feedbackBooked+=Number(m.feedbackBooked);g.closed+=Number(m.closed);}
+  return {opportunities:opps.length,liveOpportunities:liveCount,trialBooked:members.filter(m=>m.trialBooked).length,trialAttended:members.filter(m=>m.trialAttended).length,feedbackBooked:members.filter(m=>m.feedbackBooked).length,closed:members.filter(m=>m.closed).length,leads:members.length,attributed:members.filter(m=>m.adId).length,registered:members.filter(m=>m.registered).length,tagVerified:members.filter(m=>m.tagVerified).length,stageRegistered:members.filter(m=>m.stageRegistered).length,attended:members.filter(m=>m.attended).length,forms:regs.length,unlinked:regs.filter(r=>!matched.has(r.id)).length,review:regs.filter(r=>r.state!=="confirmed").length,groups:[...groups.values()].filter(g=>g.leads>0||g.id!=="120251376398910182").sort((a,b)=>b.leads-a.leads||a.group.localeCompare(b.group)||a.name.localeCompare(b.name)),members};
  }finally{await sql.end({timeout:2});}
 }
