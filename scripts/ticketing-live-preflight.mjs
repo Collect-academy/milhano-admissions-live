@@ -24,8 +24,8 @@ else{
    const admins=await sql`select count(*)::int as total from ticketing.families where event_id=${ev.id} and is_ticketing_admin=true`;
    check('One LIVE admin family',admins[0].total===1);
    check('No fake test families in Live',(await sql`select count(*)::int as n from ticketing.families where event_id=${ev.id} and public_code in ('test-team-a','test-team-b')`)[0].n===0);
-   const opening='2026-12-04T18:00:00.000Z',closing='2026-12-07T18:00:00.000Z';
-   check('Sale window: Mérida Dec 4 12:00 to Dec 7 12:00 (noon, exclusive)',new Date(ev.opens_at).toISOString()===opening&&new Date(ev.closes_at).toISOString()===closing);
+   const opening='2026-12-04T18:00:00.000Z',closing='2026-12-08T18:00:00.000Z';
+   check('Sale window: Mérida Dec 4 12:00 to Dec 8 12:00 (noon, exclusive)',new Date(ev.opens_at).toISOString()===opening&&new Date(ev.closes_at).toISOString()===closing);
    check('Read access enabled',ev.access_enabled===true);
    check('Policy allows normal families only during window',ev.sale_policy==='all');
    // 4 hypothetical timestamps: evaluate the same gate predicate WITHOUT toggling DB flags or writing records.
@@ -33,8 +33,8 @@ else{
     {at:'2026-12-04T17:59:59Z',admin:false,expect:false},
     {at:'2026-12-04T17:59:59Z',admin:true,expect:true},
     {at:'2026-12-04T18:00:00Z',admin:false,expect:true},
-    {at:'2026-12-07T18:00:00Z',admin:false,expect:false},
-    {at:'2026-12-07T18:00:00Z',admin:true,expect:false},
+    {at:'2026-12-08T18:00:00Z',admin:false,expect:false},
+    {at:'2026-12-08T18:00:00Z',admin:true,expect:false},
    ];
    for(const s of scenarios){
     const at=new Date(s.at),wouldAllow=at<ev.closes_at&&(s.admin||(ev.sale_policy==='all'&&at>=ev.opens_at));
