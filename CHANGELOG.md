@@ -2,6 +2,10 @@
 
 Registro obligatorio y acumulativo. **Cada commit que cambie comportamiento, datos, SQL, seguridad, integraciones o interfaz debe agregar una entrada**. No borrar entradas anteriores. Versiones antiguas en docs/MILHANO_PROJECT_NOTES.md y CAMBIOS_* son antecedentes, no estado actual.
 
+## 2026-12-08 — Navidad: reapertura hasta mediodía
+
+- Se reabre la venta el martes 8 dic hasta las 12:00 hora de Mérida; compras previas e inventario intactos.
+
 ## 2026-12-05 — Open House DIC 2026: tag y tracking por anuncio
 
 - Miniform añade `openhouse2_registrado` por API aditiva tras validar consentimiento y coincidencia única de WhatsApp. Verifica respuesta o consulta contacto; registra `tag_confirmed_at` por separado de `state`. No bloquea tag por duplicados de oportunidad o nota; conserva oportunidades existentes y marca revisión cuando corresponde. Dos workflows GHL operados externamente, sin n8n adicional.
