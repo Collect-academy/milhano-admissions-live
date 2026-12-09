@@ -2,6 +2,11 @@
 
 Registro obligatorio y acumulativo. **Cada commit que cambie comportamiento, datos, SQL, seguridad, integraciones o interfaz debe agregar una entrada**. No borrar entradas anteriores. Versiones antiguas en docs/MILHANO_PROJECT_NOTES.md y CAMBIOS_* son antecedentes, no estado actual.
 
+
+## 2026-12-09 — Open House DIC 2026: altas desde miniform sin contacto previo
+
+- El registro válido comprueba coincidencias exactas por WhatsApp (+52 y +521) y correo mediante API GHL v3 antes de crear un contacto. Si las búsquedas completas no encuentran coincidencias, crea contacto con origen `Open House DIC 2026 - Miniform externo`, oportunidad directa en Agendado y etiqueta `openhouse2_registrado`. Reutiliza contactos inequívocos por WhatsApp, no sobreescribe datos de otros contactos ni crea duplicados ante conflictos o resultados inciertos. Conserva etapas avanzadas y el histórico de atribución; no inventa Ad ID. No n8n adicional. Los cinco registros web sin contacto se conciliaron en GHL (contacto, oportunidad Agendado, etiqueta y nota verificados); entrega de WhatsApp no acreditada. No se alteran workflows, noviembre ni Sofía.
+
 ## 2026-12-08 — Navidad: reapertura hasta mediodía
 
 - Se reabre la venta el martes 8 dic hasta las 12:00 hora de Mérida; compras previas e inventario intactos.
