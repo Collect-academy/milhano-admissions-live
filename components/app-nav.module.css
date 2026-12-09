@@ -5,3 +5,5 @@
 .menu { position: absolute; top: calc(100% + 5px); left: 0; z-index: 60; display: grid; gap: 3px; min-width: 170px; padding: 6px; background: var(--surface, #fff); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 10px 24px rgba(0,0,0,.15); }
 .menuLink { display: block; white-space: nowrap; text-align: left !important; }
 @media (max-width: 600px) { .group { position: static; } .nav { position: relative; } .menu { top: 100%; left: 0; right: 0; } }
+
+.split{display:flex;align-items:center;gap:0}.arrow{display:flex;align-items:center;justify-content:center;align-self:stretch;padding:0 6px;color:inherit;background:transparent;border:0;cursor:pointer;border-radius:6px}.arrow:hover,.arrow:focus-visible{background:var(--border)}.group:has(.split) .menu{top:100%}
