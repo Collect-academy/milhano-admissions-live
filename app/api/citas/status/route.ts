@@ -13,8 +13,8 @@ export async function POST(request:Request){
   const user=await getCurrentAdmissionsAppUser();
   if(!user||!["admin","advisor"].includes(user.role)||user.id==="basic-auth-fallback")return reply({error:"No autorizado."},403);
   const b=await request.json();
-  if(!b||!["id","calendarId","contactId","expected","status"].every(k=>typeof b[k]==="string"&&b[k].length<=100)||!statuses.some(s=>s.value===b.status))return reply({error:"Solicitud inválida."},400);
-  const data=await changeAppointmentStatus(user,{id:b.id,calendarId:b.calendarId,contactId:b.contactId,expected:b.expected,status:b.status as Status,confirm:b.confirm===true});
+  if(!b||!["id","calendarId","contactId","expected","expectedStart","status"].every(k=>typeof b[k]==="string"&&b[k].length<=100)||!(b.expectedEnd===null||typeof b.expectedEnd==="string"&&b.expectedEnd.length<=100)||!statuses.some(s=>s.value===b.status))return reply({error:"Solicitud inválida."},400);
+  const data=await changeAppointmentStatus(user,{id:b.id,calendarId:b.calendarId,contactId:b.contactId,expected:b.expected,expectedStart:b.expectedStart,expectedEnd:b.expectedEnd,status:b.status as Status,confirm:b.confirm===true});
   return reply(data);
  }catch(e){if(e instanceof AgendaConflict)return reply({error:e.message},409);return reply({error:"No se confirmó el cambio. Actualiza y verifica en GHL antes de reintentar."},502);}
 }
