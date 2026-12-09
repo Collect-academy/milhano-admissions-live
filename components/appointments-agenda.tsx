@@ -2,7 +2,7 @@
 import {useEffect,useMemo,useRef,useState,useTransition} from "react";
 import {useRouter} from "next/navigation";
 import {ExternalLink,RefreshCw,Search,ChevronLeft,ChevronRight,X,Copy,AlertCircle} from "lucide-react";
-import {calendars,statuses,statusLabel,contactLink,opportunityLink,calendarLink,meridaDate} from "@/lib/appointments-types";
+import {calendars,statuses,statusLabel,contactLink,opportunityLink,calendarLink} from "@/lib/appointments-types";
 import type {AgendaRow,Status,Opportunity} from "@/lib/appointments-types";
 import s from "./appointments-agenda.module.css";
 
@@ -37,7 +37,7 @@ export default function Agenda(props:Props){
   if(destructive&&!window.confirm("¿Confirmas "+statusLabel(value)+" para esta cita? Puede afectar la disponibilidad. No se enviarán notificaciones adicionales."))return;
   setNotice(null);setBusy(r.id);
   try{
-   const response=await fetch("/api/citas/status",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:r.id,calendarId:r.calendarId,contactId:r.contactId,expected:r.status,status:value as Status,confirm:destructive})});
+   const response=await fetch("/api/citas/status",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:r.id,calendarId:r.calendarId,contactId:r.contactId,expected:r.status,expectedStart:r.start,expectedEnd:r.end,status:value as Status,confirm:destructive})});
    const body=await response.json();
    if(!response.ok||body.status!==value){setNotice({text:body.error||"Resultado no confirmado. Actualiza y revisa GHL.",error:true});return;}
    setRows(old=>old.map(a=>a.id===r.id?{...a,status:body.status,live:true,syncedAt:new Date().toISOString()}:a));
