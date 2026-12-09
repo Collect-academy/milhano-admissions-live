@@ -27,7 +27,7 @@ export function AppNav({ locale, showStudents = false, showBilling = false }: {
   locale: Locale; showStudents?: boolean; showLeadership?: boolean; showBilling?: boolean;
 }) {
   const pathname = usePathname();
-  const [menu, setMenu] = useState<"operations" | "administration" | null>(null);
+  const [menu, setMenu] = useState<"operations" | "administration" | "appointments" | null>(null);
   const navRef = useRef<HTMLElement>(null);
   useEffect(() => {
     function outside(event: PointerEvent) {
@@ -64,6 +64,15 @@ export function AppNav({ locale, showStudents = false, showBilling = false }: {
   return <nav ref={navRef} aria-label={locale === "es" ? "Secciones del dashboard" : "Dashboard sections"} className={`app-nav ${styles.nav}`}>
     {link({ href: "/", en: "Summary", es: "Resumen" })}
     {link({ href: "/campanas", en: "Campaigns", es: "Campañas" })}
+    <div className={styles.group} onMouseEnter={()=>setMenu("appointments")} onMouseLeave={()=>setMenu(current=>current==="appointments"?null:current)}>
+      <div className={styles.split}>
+        {link({href:"/citas",en:"Appointments",es:"Citas"})}
+        <button type="button" aria-label={locale==="es"?"Tipos de citas":"Appointment types"} aria-expanded={menu==="appointments"} aria-controls="dashboard-nav-appointments" className={styles.arrow} onClick={()=>setMenu(menu==="appointments"?null:"appointments")}><ChevronDown size={14}/></button>
+      </div>
+      {menu==="appointments"?<div className={styles.menu} id="dashboard-nav-appointments">
+        {[{href:"/citas?calendar=st",en:"School Tours",es:"ST"},{href:"/citas?calendar=pasadias",en:"Trial days",es:"Pasadías"},{href:"/citas?calendar=retro",en:"Feedback",es:"Retro"}].map(item=>link(item,true))}
+      </div>:null}
+    </div>
     {group("operations", locale === "es" ? "Operación" : "Operations", operations)}
     {group("administration", locale === "es" ? "Administración" : "Administration", administration)}
     {showStudents ? link({ href: "/alumnos", en: "Students", es: "Alumnos" }) : null}
