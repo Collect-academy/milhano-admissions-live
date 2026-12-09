@@ -65,14 +65,22 @@ export async function getAgenda(from:string,to:string,calendarKey:string){
   }else if(token){warnings.push("Rango mayor de 93 días: se usa la réplica histórica. Acorta el periodo para consultar GHL en vivo.");}
   if(!events.size)return {rows:[] as AgendaRow[],warnings};
   const eventList=[...events.values()],eventIds=eventList.map(e=>e.id),contactIds=[...new Set(eventList.map(e=>e.contactId).filter((v):v is string=>!!v))];
-  const [contacts,opps,canonical,qr,audit,overrides]=await Promise.all([
+  // Enrichment failures must never suppress actual appointments already retrieved.
+  const enrichment=await Promise.allSettled([
    contactIds.length?sql<Obj[]>`select ghl_contact_id,contact_name,phone,email from public.milhano_contacts where ghl_contact_id in ${sql(contactIds)}`:Promise.resolve([]),
    contactIds.length?sql<Obj[]>`select ghl_opportunity_id,ghl_contact_id,opportunity_name,contact_name,phone,email,pipeline_name,current_stage,student_name,grade_interest,level,assigned_user,assigned_user_id from public.vw_milhano_opportunities_current where ghl_contact_id in ${sql(contactIds)} and (location_id=${locationId} or location_id is null) order by created_at desc nulls last`:Promise.resolve([]),
    sql<Obj[]>`select appointment_id,metric_opportunity_id,source_opportunity_id,attribution_mode from public.vw_milhano_appointment_events_v22 where appointment_id in ${sql(eventIds)}`,
-   sql<Obj[]>`select 'pasadias' kind,t.id::text ref,t.ghl_appointment_id,t.phone,t.email,t.guardian_name,t.child_name,g.label grade,t.visit_date::text day,t.status,t.sync_state,null::timestamptz start_at from openhouse.trial_bookings t join openhouse.trial_grades g on g.code=t.grade_code where t.visit_date between ${from}::date and ${to}::date or t.ghl_appointment_id in ${sql(eventIds)} union all select 'retro',t.id::text,t.ghl_appointment_id,t.phone,t.email,t.guardian_name,t.child_name,g.label,t.visit_date::text,t.status,t.sync_state,t.start_at from openhouse.feedback_bookings t join openhouse.trial_grades g on g.code=t.grade_code where t.visit_date between ${from}::date and ${to}::date or t.ghl_appointment_id in ${sql(eventIds)}`,
+   sql<Obj[]>`select 'pasadias' kind,t.id::text ref,t.ghl_appointment_id,t.phone,t.email,t.guardian_name,t.child_name,g.label grade,t.visit_date::text as visit_day,t.status,t.sync_state,null::timestamptz start_at from openhouse.trial_bookings t join openhouse.trial_grades g on g.code=t.grade_code where t.visit_date between ${from}::date and ${to}::date or t.ghl_appointment_id in ${sql(eventIds)} union all select 'retro',t.id::text,t.ghl_appointment_id,t.phone,t.email,t.guardian_name,t.child_name,g.label,t.visit_date::text,t.status,t.sync_state,t.start_at from openhouse.feedback_bookings t join openhouse.trial_grades g on g.code=t.grade_code where t.visit_date between ${from}::date and ${to}::date or t.ghl_appointment_id in ${sql(eventIds)}`,
    sql<Obj[]>`select appointment_id,actor_name,prior_status,requested_status,observed_status,outcome,created_at,detail from admissions_ops.appointment_status_audit where appointment_id in ${sql(eventIds)} order by created_at desc`,
    sql<Obj[]>`select appointment_id,appointment_status from public.milhano_appointment_status_overrides where appointment_id in ${sql(eventIds)}`,
   ]);
+  const names=["contactos","oportunidades","vínculos canónicos","reservas QR","auditoría","overrides KPI"];
+  const [contacts,opps,canonical,qr,audit,overrides]=enrichment.map((result,i)=>{
+   if(result.status==="fulfilled")return result.value as Obj[];
+   warnings.push("No se pudieron cargar "+names[i]+". Las citas se conservan visibles.");
+   console.error("[citas] enrichment failed",names[i],(result.reason as {code?:string})?.code??"unknown");
+   return [] as Obj[];
+  });
   const contactMap=new Map(contacts.map(c=>[String(c.ghl_contact_id),c]));
   // Missing contact rows are frequent for Open House; query GHL in batches instead of using the appointment title.
   const missing=contactIds.filter(id=>!contactMap.get(id)?.contact_name||!contactMap.get(id)?.phone);
@@ -96,7 +104,7 @@ export async function getAgenda(from:string,to:string,calendarKey:string){
    const contactName=str(c?.contact_name)??str(primary?.contact_name)??str(related[0]?.contact_name);
    const phone=str(c?.phone)??str(primary?.phone)??str(related[0]?.phone),email=str(c?.email)??str(primary?.email)??str(related[0]?.email);
    const exact=qr.filter(q=>q.kind===cal.key&&q.ghl_appointment_id===e.id);
-   const matching=qr.filter(q=>q.kind===cal.key&&!q.ghl_appointment_id&&q.day===meridaDate(e.start)&&phone10(phone).length===10&&phone10(q.phone)===phone10(phone)&&q.status==="booked"&&(!q.start_at||sameTime(q.start_at,e.start)));
+   const matching=qr.filter(q=>q.kind===cal.key&&!q.ghl_appointment_id&&q.visit_day===meridaDate(e.start)&&phone10(phone).length===10&&phone10(q.phone)===phone10(phone)&&q.status==="booked"&&(!q.start_at||sameTime(q.start_at,e.start)));
    // A phone/date match is displayed only when one appointment and one unlinked reservation remain.
    const sameDay=eventList.filter(a=>a.calendarId===e.calendarId&&a.contactId===e.contactId&&meridaDate(a.start)===meridaDate(e.start)&&!["cancelled","invalid"].includes(a.status));
    const q=exact.length===1?exact[0]:exact.length===0&&matching.length===1&&sameDay.length===1?matching[0]:undefined;
