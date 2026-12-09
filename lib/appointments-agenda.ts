@@ -110,24 +110,26 @@ export async function getAgenda(from:string,to:string,calendarKey:string){
 }
 
 export class AgendaConflict extends Error{}
-export async function changeAppointmentStatus(user:CurrentAppUser,input:{id:string;calendarId:string;contactId:string;expected:string;status:Status;confirm:boolean}){
+export async function changeAppointmentStatus(user:CurrentAppUser,input:{id:string;calendarId:string;contactId:string;expected:string;expectedStart:string;expectedEnd:string|null;status:Status;confirm:boolean}){
  if(!["admin","advisor"].includes(user.role)||user.id==="basic-auth-fallback")throw new AgendaConflict("Sin permiso de escritura.");
- if(!/^[A-Za-z0-9_-]{5,100}$/.test(input.id)||!/^[A-Za-z0-9_-]{5,100}$/.test(input.contactId)||!calendars.some(c=>c.id===input.calendarId)||!statuses.some(s=>s.value===input.status))throw new AgendaConflict("Cita o estado inválidos.");
+ if(!/^[A-Za-z0-9_-]{5,100}$/.test(input.id)||!/^[A-Za-z0-9_-]{5,100}$/.test(input.contactId)||!calendars.some(c=>c.id===input.calendarId)||!statuses.some(s=>s.value===input.status)||!iso(input.expectedStart)||input.expectedEnd!==null&&!iso(input.expectedEnd))throw new AgendaConflict("Cita o estado inválidos.");
  const destructive=["cancelled","invalid"].includes(input.status);
  if(destructive&&!input.confirm)throw new AgendaConflict("Confirma la cancelación o invalidación.");
- const sql=db();let auditId:string|null=null,verified=false,observed:string|null=null;
+ const sql=db();let auditId:string|null=null,verified=false,writeStarted=false,observed:string|null=null;
  try{
-  const locked=await sql`select pg_try_advisory_lock(hashtextextended(${"milhano-agenda:"+input.id},0)) ok`;
-  if(!locked[0]?.ok)throw new AgendaConflict("Otro usuario está modificando esta cita. Actualiza.");
+  // A persisted claim avoids session locks across transaction-pooled database connections.
+  await sql`update admissions_ops.appointment_status_audit set outcome='review',finished_at=now(),detail='Intento interrumpido; revisar GHL antes de otro cambio.' where appointment_id=${input.id} and outcome='pending' and created_at<now()-interval '5 minutes'`;
+  const entry=await sql`insert into admissions_ops.appointment_status_audit(appointment_id,calendar_id,contact_id,actor_id,actor_name,prior_status,requested_status) values(${input.id},${input.calendarId},${input.contactId},${user.id},${user.displayName},${input.expected},${input.status}) on conflict(appointment_id) where outcome='pending' do nothing returning id`;
+  if(!entry.length)throw new AgendaConflict("Otro usuario está modificando esta cita. Actualiza.");
+  auditId=String(entry[0].id);
   const token=await readToken(true),path="/calendars/events/appointments/"+encodeURIComponent(input.id);
   const read=async()=>{const response=await ghl(token,path);const a=response.appointment??response.event??response;if(!a||a.id!==input.id||a.locationId!==locationId||a.calendarId!==input.calendarId||a.contactId!==input.contactId||!a.appointmentStatus||a.deleted||a.isRecurring)throw new AgendaConflict("La cita ya no coincide o pertenece a una serie. Ábrela en GHL.");return a as Obj;};
   const before=await read(),prior=normalizedStatus(before.appointmentStatus);
-  if(prior!==input.expected)throw new AgendaConflict("El estado cambió en GHL ("+prior+"). Actualiza antes de guardar.");
-  if(prior===input.status)return {status:prior,mirror:true,message:"Ya estaba en ese estado."};
+  if(prior!==input.expected||!sameTime(before.startTime,input.expectedStart)||(input.expectedEnd!==null&&!sameTime(before.endTime,input.expectedEnd)))throw new AgendaConflict("La fecha, hora o estado cambió en GHL. Actualiza antes de guardar.");
+  if(prior===input.status){await sql`update admissions_ops.appointment_status_audit set outcome='verified',observed_status=${prior},finished_at=now(),detail='Sin cambio; ya estaba en el estado solicitado.' where id=${auditId}::uuid`;return {status:prior,mirror:false,message:"Ya estaba en ese estado en GHL."};}
   // Cancelling/reopening QR-backed dates needs coordinated availability changes. Do not release or reoccupy a slot implicitly.
   if(input.calendarId!==calendars[0].id&&(destructive||["cancelled","invalid"].includes(prior)))throw new AgendaConflict("Cancelación/reactivación de Pasadía o Retro requiere conciliación de cupos y agenda QR. Gestiona esa operación desde la agenda del Open House/GHL; aquí no se cambió nada.");
-  const entry=await sql`insert into admissions_ops.appointment_status_audit(appointment_id,calendar_id,contact_id,actor_id,actor_name,prior_status,requested_status) values(${input.id},${input.calendarId},${input.contactId},${user.id},${user.displayName},${prior},${input.status}) returning id`;
-  auditId=String(entry[0].id);
+  writeStarted=true;
   // Status only; prevent duplicate notifications. No automated retry after an ambiguous write.
   try{await ghl(token,path,"PUT",{appointmentStatus:input.status,toNotify:false});}catch{/* Always verify against the source, even after an HTTP failure or timeout. */}
   const after=await read();observed=normalizedStatus(after.appointmentStatus);
@@ -136,15 +138,15 @@ export async function changeAppointmentStatus(user:CurrentAppUser,input:{id:stri
   let mirror=false;
   try{
    // Preserve all local attribution and metric overrides. Only touch status evidence in the existing row.
-   const changed=await sql`update public.milhano_ghl_appointments set appointment_status=${observed},raw_payload=coalesce(raw_payload,'{}'::jsonb)||jsonb_build_object('appointmentStatus',${observed}::text,'appoinmentStatus',${observed}::text),date_updated=coalesce(${iso(after.dateUpdated)}::timestamptz,date_updated),last_synced_at=now() where appointment_id=${input.id} and location_id=${locationId} and calendar_id=${input.calendarId} and ghl_contact_id=${input.contactId} returning appointment_id`;
+   const changed=await sql`update public.milhano_ghl_appointments set appointment_status=${observed},raw_payload=coalesce(raw_payload,'{}'::jsonb)||jsonb_build_object('appointmentStatus',${observed}::text,'appoinmentStatus',${observed}::text),date_updated=coalesce(${iso(after.dateUpdated)}::timestamptz,date_updated),last_synced_at=now() where appointment_id=${input.id} and location_id=${locationId} and calendar_id=${input.calendarId} and ghl_contact_id=${input.contactId} and start_time=${iso(after.startTime)}::timestamptz and (appointment_status=${prior} or appointment_status=${observed}) and (date_updated is null or ${iso(after.dateUpdated)}::timestamptz is null or date_updated<=${iso(after.dateUpdated)}::timestamptz) returning appointment_id`;
    mirror=changed.length===1;
   }catch{/* Existing ingestion reconciles; don't claim the replica changed. */}
   await sql`update admissions_ops.appointment_status_audit set outcome='verified',observed_status=${observed},finished_at=now(),detail=${mirror?"GHL y réplica verificados; automatizaciones no solicitadas.":"GHL verificado; réplica pendiente de ingesta."} where id=${auditId}::uuid`;
   return {status:observed,mirror,message:mirror?"Estado verificado en GHL.":"Estado verificado en GHL; réplica pendiente de sincronización."};
  }catch(e){
-  if(auditId){try{await sql`update admissions_ops.appointment_status_audit set outcome=${verified?"verified":"review"},observed_status=${observed},finished_at=now(),detail=${verified?"GHL verificado; revisión de persistencia local.":"Resultado incierto: consulta GHL antes de reintentar."} where id=${auditId}::uuid`;}catch{}}
+  if(auditId){try{await sql`update admissions_ops.appointment_status_audit set outcome=${verified?"verified":writeStarted?"review":"rejected"},observed_status=${observed},finished_at=now(),detail=${verified?"GHL verificado; revisión de persistencia local.":writeStarted?"Resultado incierto: consulta GHL antes de reintentar.":"No se ejecutó ninguna escritura en GHL."} where id=${auditId}::uuid`;}catch{}}
   if(verified&&observed)return {status:observed,mirror:false,message:"GHL verificado; revisión de persistencia local."};
-  if(e instanceof AgendaConflict&&!auditId)throw e;
+  if(e instanceof AgendaConflict&&!writeStarted)throw e;
   throw new Error("No se pudo confirmar el cambio. Revisa GHL y actualiza antes de intentar otra vez.");
  }finally{await sql.end({timeout:2});}
 }
