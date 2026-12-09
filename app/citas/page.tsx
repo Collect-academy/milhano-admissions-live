@@ -17,7 +17,7 @@ export default async function CitasPage({searchParams}:{searchParams:Promise<Par
  const status=statuses.some(s=>s.value===first(p.status))?first(p.status):"all";
  const sort=first(p.sort)==="desc"?"desc":"asc",q=first(p.q).slice(0,160);
  let result:Awaited<ReturnType<typeof getAgenda>>|null=null;
- try{result=await getAgenda(from,to,"all");}catch{}
+ try{result=await getAgenda(from,to,"all");}catch(error){console.error("[citas] load failed",(error as {code?:string})?.code??"unknown");}
  return <DashboardLayout eyebrow="Milhano · Admisiones" title="Citas" subtitle="School Tours, Pasadías y Retroalimentación en una sola agenda." statusLabel="GHL · Hora de Mérida">
   {rangeError?<p role="alert">{rangeError}</p>:null}
   <Agenda initialRows={result?.rows??[]} warnings={result?.warnings??["No se pudo cargar la agenda. Actualiza para reintentar; no se infieren ceros."]} unavailable={!result} from={from} to={to} initialCalendar={calendar} initialStatus={status} initialSort={sort} initialQuery={q} canEdit={["admin","advisor"].includes(user.role)&&user.id!=="basic-auth-fallback"}/>
