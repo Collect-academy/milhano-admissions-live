@@ -4,6 +4,12 @@ Registro obligatorio y acumulativo. **Cada commit que cambie comportamiento, dat
 
 
 
+
+## 2026-12-09 — Fix agenda Citas: carga de datos
+
+- Se corrigió el alias SQL reservado `day` por `visit_day` en la unión de reservas QR de Pasadía/Retro; PostgreSQL reportaba error de sintaxis en producción. Las consultas auxiliares ahora se aíslan con `Promise.allSettled`: si falla un enriquecimiento, las citas principales se conservan y se muestra un aviso. Logs sanitizados por etapa/código, sin datos personales. Validación SQL de semana 7–13 dic: 24 citas en réplica, 24 vínculos canónicos, 21 contactos, 30 oportunidades; 4 reservas Pasadía y 3 Retro. No se modifican citas ni workflows.
+
+
 ## 2026-12-09 — Agenda operativa Citas
 
 - Menú principal Citas y dropdown ST | Pasadías | Retro. Una ruta privada `/citas`, tabla compacta de 50 filas por página, semana local inicial, filtros fecha programada, status, calendario, orden y búsqueda; panel lateral, contactos y oportunidades con enlaces GHL por ID. La fecha/cita abre el detalle local y el ID se puede copiar. La ruta exacta al modal de cita GHL no se ha acreditado; se usa el acceso a citas del contacto y a Calendarios. No se inventa enlace directo al modal.
