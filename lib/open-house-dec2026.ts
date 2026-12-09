@@ -1,7 +1,6 @@
 import "server-only";
 import postgres from "postgres";
 import { readToken } from "@/lib/open-house-ghl";
-import { feedbackContact } from "@/lib/open-house-feedback-ghl";
 
 export const CONSENT_VERSION = "oh-dic-2026-v1";
 export const grades: Record<string,string> = {
@@ -49,10 +48,36 @@ export async function saveRegistration(input:Input,bucket:string){
  });}finally{await sql.end({timeout:2});}
 }
 class SyncError extends Error{}
-async function ghl(token:string,method:string,path:string,body?:Obj){
- const r=await fetch("https://services.leadconnectorhq.com"+path,{method,headers:{Authorization:"Bearer "+token,Version:"2021-07-28","Content-Type":"application/json",Accept:"application/json"},body:body?JSON.stringify(body):undefined,cache:"no-store",redirect:"error",signal:AbortSignal.timeout(6500)});
+async function ghl(token:string,method:string,path:string,body?:Obj,version="2021-07-28"){
+ const r=await fetch("https://services.leadconnectorhq.com"+path,{method,headers:{Authorization:"Bearer "+token,Version:version,"Content-Type":"application/json",Accept:"application/json"},body:body?JSON.stringify(body):undefined,cache:"no-store",redirect:"error",signal:AbortSignal.timeout(6500)});
  if(!r.ok)throw new SyncError("GHL HTTP "+r.status+" ("+method+" "+path.split("/")[1]+")");
  return await r.json() as Obj;
+}
+const formSource="Open House DIC 2026 - Miniform externo";
+function normalizedPhone(value:unknown){return String(value??"").replace(/\D/g,"").replace(/^(?:521|52)(?=\d{10}$)/,"");}
+async function resolveRegistrationContact(token:string,row:Row){
+ // Exact lookup includes additional phone/email. Both Mexico number formats are checked;
+ // an email-only match or conflicting IDs requires review, not an overwrite or duplicate.
+ const lookup=async(filter:{phone:string}|{email:string})=>{
+  const result=await ghl(token,"GET","/contacts/lookup?"+new URLSearchParams({locationId,limit:"20",...filter}),undefined,"v3");
+  if(!Array.isArray(result.contacts)||result.nextCursor||result.contacts.some((c:Obj)=>!c.id||c.locationId!==locationId))throw new SyncError("Búsqueda de contactos incompleta; no se creó otro contacto.");
+  return result.contacts as Obj[];
+ };
+ const [primary,legacy,emails]=await Promise.all([lookup({phone:"+52"+row.phone}),lookup({phone:"+521"+row.phone}),lookup({email:row.email})]);
+ const phones=[...new Map([...primary,...legacy].map(c=>[String(c.id),c])).values()];
+ const emailIds=[...new Set(emails.map(c=>String(c.id)))];
+ if(phones.length>1||emailIds.length>1)throw new SyncError("Contactos duplicados por teléfono o correo; revisar manualmente.");
+ if(phones.length===1){
+  const c=phones[0];
+  if(normalizedPhone(c.phone)!==row.phone||emailIds.some(id=>id!==String(c.id)))throw new SyncError("Teléfono y correo con identidades incompatibles; revisar.");
+  return c;
+ }
+ if(emailIds.length)throw new SyncError("Correo existente con teléfono distinto; revisar antes de crear.");
+ // Create only after successful empty lookups. No blind retry of an uncertain POST.
+ const result=await ghl(token,"POST","/contacts/",{locationId,name:row.guardian,email:row.email,phone:"+52"+row.phone,source:formSource}, "v3");
+ const c=result.contact;
+ if(!c?.id||c.locationId!==locationId||normalizedPhone(c.phone)!==row.phone||String(c.email??"").toLowerCase()!==row.email.toLowerCase())throw new SyncError("Alta de contacto no verificable; revisar antes de reintentar.");
+ return c as Obj;
 }
 function escapeHtml(v:string){return v.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");}
 export async function syncRegistration(id:string){
@@ -63,9 +88,8 @@ export async function syncRegistration(id:string){
   let cid:string|null=null,oid:string|null=null,nid:string|null=null;
   try{
    const token=await readToken(true);
-   // CTWA already creates the contact. Never create a second contact or match only by email.
-   const c=await feedbackContact(token,{phone:row.phone});
-   if(!c)throw new SyncError("Sin contacto único por WhatsApp; revisar manualmente.");
+   // A valid form may arrive without CTWA. Resolve existing contact or create safely.
+   const c=await resolveRegistrationContact(token,row);
    cid=String(c.id);
    const issues:string[]=[];
    let observed:Obj|undefined;
@@ -85,7 +109,7 @@ export async function syncRegistration(id:string){
     const name=(row.guardian+" | "+grades[row.grade]).slice(0,150);
     const verify=(o:Obj)=>o?.id&&o.pipelineId===pipelineId&&o.contactId===cid&&o.pipelineStageId===agendado;
     if(!existing){
-     const created=await ghl(token,"POST","/opportunities/",{locationId,pipelineId,pipelineStageId:agendado,contactId:cid,name,status:"open"});
+     const created=await ghl(token,"POST","/opportunities/",{locationId,pipelineId,pipelineStageId:agendado,contactId:cid,name,status:"open",source:formSource});
      const o=created.opportunity??created;
      if(!verify(o))throw new SyncError("Alta GHL no verificable.");
      oid=String(o.id);observed=o;
