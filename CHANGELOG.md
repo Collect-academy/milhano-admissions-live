@@ -6,6 +6,10 @@ Registro obligatorio y acumulativo. **Cada commit que cambie comportamiento, dat
 
 
 
+## 2026-12-10 — Milhano Platform / Space: mockup público independiente
+
+- Añade `/plataforma_mockup` como HTML autocontenido, seis vistas interactivas, estado local y valores ficticios, sin BD, APIs, integraciones o pagos. Paleta oficial verde/dorado. Excepción de autenticación limitada a esa ruta exacta; CSP sin conexiones externas, noindex. No cambia el dashboard operativo ni sus estilos, métricas, workflows o datos. Pruebas de interfaz del HTML previo; build, publicación y acceso anónimo de la ruta pendientes de CI/verificación. Rollback: revertir este commit.
+
 ## 2026-12-10 — Open House diciembre: recepción por evento
 
 - `/open-house` abre el evento 11 dic 11:00; `?event=nov` conserva la asistencia histórica de noviembre en solo lectura y enlaza el seguimiento dinámico de campaña. Dos registros por contacto en fechas distintas, no se mutan oportunidades de noviembre. Lista, filtro de asistencia, Kanban, recorrido y estadísticas por evento; menú QR agrupado, links GHL, conteo real y recurrencia por contacto verificado. PDF/ZIP parametrizados por fecha. Coordinadores José Lugo, Miguel y Aurora; estaciones sin cambios.

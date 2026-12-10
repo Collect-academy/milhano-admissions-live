@@ -30,6 +30,11 @@
 
 Reinscripciones 2027–2028: /reinscripcion (público, código familiar Halloween), /api/reinscripcion/familia (sesión HttpOnly, rate limit, server-only), /alumnos/encuestas/reinscripcion-anticipada (roles admin/viewer y acceso Alumnos). 67 familias, 81 alumnos, una respuesta vigente por familia con historial. Esquema privado reenrollment_family y RPC milhano_reenroll_family_v1 solo service_role. Padrón privado, no datos personales en GitHub. Sin cron, n8n, GHL, Cometa API ni firma electrónica. Menú sin prefetch para esta ruta. El interruptor settings.enabled permite cierre inmediato; rollback frontend por revert. No contar intención como pago. Prueba inicial de interfaz a cargo del usuario; pruebas SQL transaccionales de login, decisiones, reconocimiento y deduplicación aprobadas.
 
+## Milhano Platform / Space — prototipo público
+
+- `/plataforma_mockup`: demostración independiente para stakeholders, sin login de aplicación; HTML/CSS/JS autocontenido en `app/plataforma_mockup/route.ts`. Usa la paleta del dashboard sin compartir su layout ni componentes. Seis vistas navegables, monedas ficticias, retos, ahorro, metas educativas, conversión ilustrativa y perfiles de demostración. Estado local por navegador, sin cuentas reales, datos de alumnos, API, BD, GHL, n8n ni pagos. No indexar; CSP sin conexiones externas. El nombre y los valores no están aprobados como producto final.
+- `proxy.ts` exceptúa exclusivamente la ruta exacta; el resto de la autenticación y las rutas operativas permanecen intactas. Despliegue por integración GitHub/Vercel; comprobar acceso anónimo y regresión de login tras publicación. Rollback: revertir el commit.
+
 ## Navegación del producto
 
 | Ruta | Función | Lógica principal |

@@ -46,6 +46,11 @@ ElevenLabs «Sofía» utiliza WhatsApp Calling y workflows n8n para permisos, in
 
 **Código crítico compartido:** lib/date-range.ts, lib/operational-date.ts, lib/supabase-admin.ts, lib/auth.ts, components/dashboard-layout.tsx y componentes de tablas. Cambiarlos implica probar todas las rutas que los usan.
 
+## Milhano Platform / Space — prototipo público
+
+- `/plataforma_mockup`: demostración independiente para stakeholders, sin login de aplicación; HTML/CSS/JS autocontenido en `app/plataforma_mockup/route.ts`. Usa la paleta del dashboard sin compartir su layout ni componentes. Seis vistas navegables, monedas ficticias, retos, ahorro, metas educativas, conversión ilustrativa y perfiles de demostración. Estado local por navegador, sin cuentas reales, datos de alumnos, API, BD, GHL, n8n ni pagos. No indexar; CSP sin conexiones externas. El nombre y los valores no están aprobados como producto final.
+- `proxy.ts` exceptúa exclusivamente la ruta exacta; el resto de la autenticación y las rutas operativas permanecen intactas. Despliegue por integración GitHub/Vercel; comprobar acceso anónimo y regresión de login tras publicación. Rollback: revertir el commit.
+
 ## 4. V2 oficial e híbrido: contratos
 
 ### 4.1 Origen de números

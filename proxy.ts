@@ -46,6 +46,8 @@ function basicAuthFallback(request: NextRequest): NextResponse {
 
 export async function proxy(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
+  // Standalone public stakeholder demo; no operational routes are exempted.
+  if (pathname === "/plataforma_mockup") return NextResponse.next();
   const isPublicTicketingRoute = pathname === "/boletos" || pathname.startsWith("/boletos/") || pathname.startsWith("/api/boletos/");
   const isPublicAfterSchoolRoute =
     pathname === "/after-school/registro" ||
