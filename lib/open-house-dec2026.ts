@@ -140,6 +140,22 @@ export async function syncRegistration(id:string){
     if(!Array.isArray(check.contact?.tags)||!check.contact.tags.some((tag:unknown)=>typeof tag==="string"&&tag.toLowerCase()===registrationTag))throw new SyncError("Etiqueta no verificada; "+issues.join(" "));
    }
    await sql`update openhouse_dec2026.registrations set tag_confirmed_at=coalesce(tag_confirmed_at,now()),contact_id=${cid},opportunity_id=${oid},updated_at=now() where id=${id} and state='processing'`;
+   // A verified miniform registration is immediately available to December reception.
+   // Preserve attendance and staff corrections; never move November rows or create duplicate walk-ins.
+   if(cid!=="FBZaamMSEDYI15g7LAjR")try{
+    await sql.begin(async tx=>{
+     await tx`select pg_advisory_xact_lock(hashtextextended('milhano-openhouse-2026-12-11',0))`;
+     await tx`insert into openhouse.families(event_key,ghl_contact_id,ghl_opportunity_id,name,phone,email,fields,reservation_slots,appointment_ids,dnd)
+      select date '2026-12-11',${cid},${oid},${row.guardian},${"+52"+row.phone},${row.email},jsonb_build_object('nivel',${grades[row.grade]}::text,'miniform',true),array['11:00']::text[],'{}'::text[],${c.dnd===true}
+      where not exists(select 1 from openhouse.families f where f.event_key=date '2026-12-11' and f.ghl_contact_id is distinct from ${cid} and (openhouse.phone10(f.phone)=${row.phone} or lower(f.email)=lower(${row.email})))
+      on conflict(event_key,ghl_contact_id) do update set
+       ghl_opportunity_id=case when openhouse.families.attendance='present' then coalesce(openhouse.families.ghl_opportunity_id,excluded.ghl_opportunity_id) else coalesce(excluded.ghl_opportunity_id,openhouse.families.ghl_opportunity_id) end,
+       name=case when openhouse.families.corrected then openhouse.families.name else excluded.name end,
+       phone=case when openhouse.families.corrected then openhouse.families.phone else excluded.phone end,
+       email=case when openhouse.families.corrected then openhouse.families.email else excluded.email end,
+       fields=coalesce(openhouse.families.fields,'{}'::jsonb)||excluded.fields,reservation_slots=array['11:00']::text[],dnd=excluded.dnd,updated_at=now()`;
+    });
+   }catch{/* The original receipt remains durable; admin can reconcile via Sincronizar GHL. */}
    try{
     const note=await ghl(token,"POST","/contacts/"+encodeURIComponent(cid)+"/notes",{title:"Open House DIC 2026 · Registro web",body:["Registro "+row.id,"Tutor: "+row.guardian,"Correo: "+row.email,"WhatsApp: +52"+row.phone,"Grado de interés: "+grades[row.grade],"Aviso aceptado: "+CONSENT_VERSION+" · "+new Date(row.consent_at).toISOString()].map(escapeHtml).join("<br>")});
     if(!note.note?.id)throw new SyncError("Nota CRM no verificable.");
