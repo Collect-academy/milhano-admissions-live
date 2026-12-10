@@ -13,7 +13,7 @@ export async function POST(request:Request){
   const b=await request.json();
   if(!["availability","book","profile"].includes(b.action))return NextResponse.json({error:"Operación inválida."},{status:400});
   if(b.action==="profile"){
-   const {data,error}=await createSupabaseAdmin().rpc("milhano_oh_trial_match_v2",{p_phone:String(b.phone??"").slice(0,25),p_verified_id:verifiedFamily(request),p_bucket:rateBucket(request)});
+   const {data,error}=await createSupabaseAdmin().rpc("milhano_oh_dec_trial_match_v2",{p_phone:String(b.phone??"").slice(0,25),p_verified_id:verifiedFamily(request),p_bucket:rateBucket(request)});
    if(error)throw error;
    return NextResponse.json(data,{status:data.error?429:200,headers:{"Cache-Control":"no-store"}});
   }
@@ -22,7 +22,7 @@ export async function POST(request:Request){
   let d;
   if(b.action==="book"&&b.family_id){
    const id=String(b.family_id);if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id))return NextResponse.json({error:"Familia inválida.",code:"family_changed"},{status:400});
-   const {data,error}=await createSupabaseAdmin().rpc("milhano_oh_trial_book_family_v2",{p_payload:payload,p_family_id:id});if(error)throw error;d=data;
+   const {data,error}=await createSupabaseAdmin().rpc("milhano_oh_dec_trial_book_family_v2",{p_payload:payload,p_family_id:id});if(error)throw error;d=data;
   }else d=await trial(b.action,payload);
   if(d.error==="La fecha no está disponible. Elige otra.")d.code="date_unavailable";
   if(b.action==="availability"&&!d.error)d.request_id=randomUUID();
