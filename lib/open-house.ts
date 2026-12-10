@@ -3,8 +3,8 @@ import { createSupabaseAdmin } from "@/lib/supabase-admin";
 import { getCurrentAppUser, isSupabaseAuthConfigured } from "@/lib/auth";
 import { createHmac } from "node:crypto";
 
-export async function oh(action: string, payload: Record<string, unknown> = {}, actor: string | null = null) {
-  const { data, error } = await createSupabaseAdmin().rpc("milhano_oh_v1", { p_action: action, p_payload: payload, p_actor: actor });
+export async function oh(action: string, payload: Record<string, unknown> = {}, actor: string | null = null, event: "nov" | "dec" = "dec") {
+  const { data, error } = await createSupabaseAdmin().rpc(event==="nov"?"milhano_oh_v1":"milhano_oh_dec_v1", { p_action: action, p_payload: payload, p_actor: actor });
   if (error) throw new Error("No se pudo completar la operación de Open House.");
   return data;
 }
