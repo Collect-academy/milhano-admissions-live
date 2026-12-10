@@ -84,16 +84,17 @@ async function changeStage(token:string,cid:string,oid:string){
 }
 export async function dispatchDecember(id:string,retryActor:string|null=null){
  const db=createSupabaseAdmin();
- const claim=await db.rpc("milhano_oh_dec_stage_v1",{p_action:retryActor?"retry":"claim",p_id:id,p_actor:retryActor,p_result:null,p_detail:null});
- if(claim.error)return {status:"review"};
+ // Claim walk-in first: the ordinary stage claim would mark missing opportunity as blocked.
+ const walk=await db.rpc("milhano_oh_dec_walkin_claim_v1",{p_id:id,p_actor:retryActor});
+ if(walk.error)return {status:"review"};
+ const claim=walk.data?.claimed?null:await db.rpc("milhano_oh_dec_stage_v1",{p_action:retryActor?"retry":"claim",p_id:id,p_actor:retryActor,p_result:null,p_detail:null});
+ if(claim?.error)return {status:"review"};
  let result={status:"review",detail:"Resultado no verificable; revisar antes de repetir."};
- if(claim.data?.claimed){
+ if(claim?.data?.claimed){
   try{const token=await readToken(true);result=await changeStage(token,claim.data.contactId,claim.data.opportunityId);}catch{}
  }else{
   // Only an explicitly created, present December walk-in may enter this branch.
-  const walk=await db.rpc("milhano_oh_dec_walkin_claim_v1",{p_id:id,p_actor:retryActor});
-  if(walk.error)return {status:"review"};
-  if(!walk.data?.claimed)return {status:claim.data?.reason??walk.data?.reason??"Sin cambios"};
+  if(!walk.data?.claimed)return {status:claim?.data?.reason??walk.data?.reason??"Sin cambios"};
   try{
    const token=await readToken(true),c=await exactContact(token,walk.data);
    const attach=await db.rpc("milhano_oh_dec_walkin_link_v1",{p_id:id,p_contact:c.id,p_opportunity:null,p_dnd:c.dnd===true});
