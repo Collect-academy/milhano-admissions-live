@@ -32,7 +32,10 @@ Reinscripciones 2027–2028: /reinscripcion (público, código familiar Hallowee
 
 ## Milhano Platform / Space — prototipo público
 
-- `/plataforma_mockup`: demostración independiente para stakeholders, sin login de aplicación; HTML/CSS/JS autocontenido en `app/plataforma_mockup/route.ts`. Usa la paleta del dashboard sin compartir su layout ni componentes. Seis vistas navegables, monedas ficticias, retos, ahorro, metas educativas, conversión ilustrativa y perfiles de demostración. Estado local por navegador, sin cuentas reales, datos de alumnos, API, BD, GHL, n8n ni pagos. No indexar; CSP sin conexiones externas. El nombre y los valores no están aprobados como producto final.
+- `/plataforma_mockup`: demostración independiente para stakeholders, sin login de aplicación; HTML/CSS/JS autocontenido en `app/plataforma_mockup/route.ts`. Usa la paleta del dashboard sin compartir su layout ni componentes. Siete vistas navegables, monedas ficticias, retos, ahorro, metas educativas, conversión ilustrativa y perfiles de demostración. Estado local por navegador, sin cuentas reales, datos de alumnos, API, BD, GHL, n8n ni pagos. No indexar; CSP sin conexiones externas. El nombre y los valores no están aprobados como producto final.
+
+- Running Milhano: martes de 06:00 a 07:00 (Mérida), 10 MC por km como hipótesis de demostración. Registro local por martes no futuro, distancia positiva con un decimal, acreditación en billetera e historial, duplicados rechazados; datos de running visibles en inicio, billetera y familia. Verificación real de distancia/asistencia pendiente de definir; sin GPS, pagos, cuentas o BD.
+
 - `proxy.ts` exceptúa exclusivamente la ruta exacta; el resto de la autenticación y las rutas operativas permanecen intactas. Despliegue por integración GitHub/Vercel; comprobar acceso anónimo y regresión de login tras publicación. Rollback: revertir el commit.
 
 ## Navegación del producto

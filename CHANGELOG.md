@@ -6,6 +6,10 @@ Registro obligatorio y acumulativo. **Cada commit que cambie comportamiento, dat
 
 
 
+## 2026-12-10 — Milhano Platform / Space: Running Milhano
+
+- Agrega séptima vista al mockup público: running semanal martes 06:00–07:00 Mérida, 10 MC/km de ejemplo. Registro simulado de un martes no futuro por fecha, distancia con hasta un decimal, acreditación única al saldo y movimiento; resumen en inicio, billetera y familia. Migra estado local anterior sin reiniciarlo. Pruebas unitarias de fecha y distancia; comprobación de despliegue e interacción web pendiente. No modifica proxy, operaciones, BD, GHL, n8n ni pagos. Rollback por revert del commit.
+
 ## 2026-12-10 — Milhano Platform / Space: mockup público independiente
 
 - Añade `/plataforma_mockup` como HTML autocontenido, seis vistas interactivas, estado local y valores ficticios, sin BD, APIs, integraciones o pagos. Paleta oficial verde/dorado. Excepción de autenticación limitada a esa ruta exacta; CSP sin conexiones externas, noindex. No cambia el dashboard operativo ni sus estilos, métricas, workflows o datos. Pruebas de interfaz del HTML previo; build, publicación y acceso anónimo de la ruta pendientes de CI/verificación. Rollback: revertir este commit.
