@@ -1,7 +1,7 @@
 import {PDFDocument,StandardFonts,rgb,type PDFFont,type PDFPage} from "pdf-lib";
 import {stations,leaders,rounds,timePlus} from "./open-house-rotation";
 type Member={id:string;name:string;attendance:string;actual_slot:string|null;coordinator:string|null;fields?:Record<string,unknown>;actual_adults?:number|null;actual_children?:number|null;actual_total?:number|null};
-type Input={slot:string;start:string;duration:number;transition:number;rows:Member[]};
+type Input={eventDate?:string;slot:string;start:string;duration:number;transition:number;rows:Member[]};
 const green=rgb(.13,.34,.25), pale=rgb(.93,.96,.93),ink=rgb(.12,.19,.15),muted=rgb(.32,.4,.35);
 function clean(value:unknown,font:PDFFont){const s=String(value??"").replace(/[\r\n\t]+/g," ");return Array.from(s).map(ch=>{try{font.encodeText(ch);return ch;}catch{return "?";}}).join("");}
 function wrap(value:unknown,font:PDFFont,size:number,width:number){const s=clean(value,font);const lines:string[]=[];let line="";for(const word of s.split(/\s+/)){const next=line?line+" "+word:word;if(font.widthOfTextAtSize(next,size)<=width){line=next;continue;}if(line)lines.push(line);line="";for(const ch of word){if(line&&font.widthOfTextAtSize(line+ch,size)>width){lines.push(line);line="";}line+=ch;}}if(line)lines.push(line);return lines.length?lines:[""];}
@@ -10,7 +10,7 @@ async function makePdf(input:Input,group:number|null){
  const W=841.89,H=595.28,M=32;let page:PDFPage,y=0;const cols=group===null?[0,1,2]:[group];const title=group===null?"Documento general":leaders[group];
  const members=(i:number)=>input.rows.filter(f=>f.attendance==="present"&&f.actual_slot===input.slot&&f.coordinator===leaders[i]);
  function txt(value:unknown,x:number,top:number,size=11,weight=false,color=ink){page.drawText(clean(value,weight?bold:font),{x,y:top-size,size,font:weight?bold:font,color});}
- function newPage(){page=doc.addPage([W,H]);page.drawRectangle({x:0,y:H-11,width:W,height:11,color:green});txt("MILHANO INTERNATIONAL SCHOOL",M,H-27,10,true,green);txt("Open House · "+title,M,H-45,22,true);txt("27/11/2026 · Turno "+input.slot+" · Inicio "+input.start+" · "+input.duration+" min por estación · "+input.transition+" min traslado",M,H-76,11,false,muted);y=H-103;}
+ function newPage(){page=doc.addPage([W,H]);page.drawRectangle({x:0,y:H-11,width:W,height:11,color:green});txt("MILHANO INTERNATIONAL SCHOOL",M,H-27,10,true,green);txt("Open House · "+title,M,H-45,22,true);txt((input.eventDate??"2026-12-11").split("-").reverse().join("/")+" · Turno "+input.slot+" · Inicio "+input.start+" · "+input.duration+" min por estación · "+input.transition+" min traslado",M,H-76,11,false,muted);y=H-103;}
  function space(n:number){if(y-n<M){newPage();}}
  newPage();
  const widths=[45,105,...cols.map(()=> (W-2*M-150)/cols.length)];
@@ -31,7 +31,7 @@ export function zipFiles(files:{name:string;bytes:Uint8Array}[]){
  const end=new Uint8Array(22),e=new DataView(end.buffer);e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,central.reduce((sum,b)=>sum+b.length,0),true);e.setUint32(16,offset,true);return new Blob([...parts,...central,end],{type:"application/zip"});
 }
 export async function downloadRotationBundle(input:Input){
- const stamp=input.slot.replace(":","h"),base="Open-House_2026-11-27_"+stamp;
+ const stamp=input.slot.replace(":","h"),base="Open-House_"+(input.eventDate??"2026-12-11")+"_"+stamp;
  const names=["General","Jose-Lugo","Miguel","Aurora"];
  const files=await Promise.all([null,0,1,2].map(async(group,i)=>({name:base+"_"+names[i]+".pdf",bytes:await makePdf(input,group)})));
  const url=URL.createObjectURL(zipFiles(files));const a=document.createElement("a");a.href=url;a.download=base+"_Recorridos.zip";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
