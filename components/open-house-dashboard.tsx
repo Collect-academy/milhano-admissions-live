@@ -5,31 +5,33 @@ import Link from "next/link";
 import styles from "./open-house.module.css";
 import Rotation from "./open-house-rotation";
 import {useOpenHouseEventRefresh} from "./use-open-house-event-refresh";
-type Family={id:string;name:string;phone:string;email:string;fields:Record<string,unknown>;reservation_slots:string[];appointment_ids:string[];origin:string;attendance:string;actual_slot:string|null;coordinator:string|null;checked_at:string|null;method:string|null;notification_status:string|null;actual_adults:number|null;actual_children:number|null;actual_total?:number|null};
-const slots=["07:30","09:00","11:00","12:30","14:00"],coords=["José Lugo","Miguel","Aurora"];
+type Family={id:string;ghl_contact_id?:string|null;ghl_opportunity_id?:string|null;previously_attended?:boolean;previously_lead?:boolean;name:string;phone:string;email:string;fields:Record<string,unknown>;reservation_slots:string[];appointment_ids:string[];origin:string;attendance:string;actual_slot:string|null;coordinator:string|null;checked_at:string|null;method:string|null;notification_status:string|null;actual_adults:number|null;actual_children:number|null;actual_total?:number|null};
+const novemberSlots=["07:30","09:00","11:00","12:30","14:00"],coords=["José Lugo","Miguel","Aurora"];
 const statusNames:Record<string,string>={pending:"Pendiente",present:"Presente",absent:"No asistió"};
 function show(v:unknown){return v==null||v===""?"—":String(v);}
 function norm(v:string){return v.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();}
-export default function OpenHouseDashboard({initial,user,canSync}:{initial:Family[];user:string;canSync:boolean}){
- const [rows,setRows]=useState(initial),[slot,setSlot]=useState("14:00"),[view,setView]=useState("list"),[query,setQuery]=useState(""),[busy,setBusy]=useState(false),[msg,setMsg]=useState(""),[edit,setEdit]=useState<Family|null>(null),[adding,setAdding]=useState(false);
+export default function OpenHouseDashboard({initial,user,canSync,event="dec"}:{initial:Family[];user:string;canSync:boolean;event?:"nov"|"dec"}){
+ const historical=event==="nov",slots=historical?novemberSlots:["11:00"];
+ const [attendanceFilter,setAttendanceFilter]=useState("all"),[qrMenu,setQrMenu]=useState(false);
+ const [rows,setRows]=useState(initial),[slot,setSlot]=useState("all"),[view,setView]=useState("list"),[query,setQuery]=useState(""),[busy,setBusy]=useState(false),[msg,setMsg]=useState(""),[edit,setEdit]=useState<Family|null>(null),[adding,setAdding]=useState(false);
  const [qr,setQr]=useState<{url:string;image:string}|null>(null);
- const [form,setForm]=useState({name:"",phone:"",email:"",slot:"14:00",actual_adults:"",actual_children:"",actual_total:""});
+ const [form,setForm]=useState({name:"",phone:"",email:"",slot:"11:00",actual_adults:"",actual_children:"",actual_total:""});
  const refreshingRef=useRef(false);
  const [refreshing,setRefreshing]=useState(false),[lastUpdated,setLastUpdated]=useState<string|null>(null),[needsRefresh,setNeedsRefresh]=useState(false);
  const refresh=useCallback(async()=>{
   if(refreshingRef.current)return false;
   refreshingRef.current=true;setRefreshing(true);
   try{
-   const r=await fetch("/api/open-house/staff",{cache:"no-store",signal:AbortSignal.timeout(15000)});
+   const r=await fetch("/api/open-house/staff?event="+event,{cache:"no-store",signal:AbortSignal.timeout(15000)});
    const d=await r.json();
    if(!r.ok||!Array.isArray(d.families)){setMsg(d.error??"No se pudo actualizar.");return false;}
    setRows(d.families);setLastUpdated(new Date().toISOString());setNeedsRefresh(false);setMsg("Lista actualizada.");return true;
   }catch{setMsg("No se pudo actualizar; conserva la lista anterior y vuelve a intentarlo.");return false;}
   finally{refreshingRef.current=false;setRefreshing(false);}
- },[]);
- const {connection,request:requestEventRefresh}=useOpenHouseEventRefresh(refresh,busy||refreshing||!!edit||adding);
+ },[event]);
+ const {connection,request:requestEventRefresh}=useOpenHouseEventRefresh(refresh,busy||refreshing||!!edit||adding||historical);
  useEffect(()=>{
-  if(busy||edit||adding)return;
+  if(historical||busy||edit||adding)return;
   let timer:ReturnType<typeof setTimeout>|undefined;
   let cancelled=false;
   function schedule(){
@@ -44,16 +46,16 @@ export default function OpenHouseDashboard({initial,user,canSync}:{initial:Famil
   }
   schedule();
   return()=>{cancelled=true;if(timer!==undefined)clearTimeout(timer);};
- },[refresh,busy,edit,adding]);
- async function save(action:string,payload:Record<string,unknown>){if(busy||refreshingRef.current)return false;setBusy(true);setMsg("");try{
-  const r=await fetch("/api/open-house/staff",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action,payload})});const d=await r.json();if(!r.ok||!d.ok){setMsg(d.error??"No se guardó.");return false;}setNeedsRefresh(true);requestEventRefresh();setMsg("Guardado en Supabase. "+(d.stage_sync?.status?("GHL: "+d.stage_sync.status+". "):"")+(isOpenHouseRefreshWindow(Date.now())?"Actualizando lista…":"Pulsa Actualizar para ver el cambio."));return true;
+ },[refresh,busy,edit,adding,historical]);
+ async function save(action:string,payload:Record<string,unknown>){if(historical||busy||refreshingRef.current)return false;setBusy(true);setMsg("");try{
+  const r=await fetch("/api/open-house/staff",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action,payload,event})});const d=await r.json();if(!r.ok||!d.ok){setMsg(d.error??"No se guardó.");return false;}await refresh();setMsg("Guardado en Supabase. "+(d.stage_sync?.status?("GHL: "+d.stage_sync.status+". "):""));return true;
  }catch{setMsg("Sin conexión. Comprueba antes de volver a intentar.");return false;}finally{setBusy(false);}}
  async function retryStage(id:string){if(busy||refreshingRef.current)return;setBusy(true);try{const r=await fetch("/api/open-house/staff",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"retry_stage",payload:{id}})});const d=await r.json();setMsg(d.error??("GHL: "+(d.stage_sync?.status??"Revisar")+". "+(isOpenHouseRefreshWindow(Date.now())?"Actualizando lista…":"Pulsa Actualizar.")));setNeedsRefresh(true);requestEventRefresh();}catch{setMsg("No se pudo reintentar GHL.");}finally{setBusy(false);}}
  async function syncGhl(){if(busy||refreshingRef.current)return;setBusy(true);setMsg("Sincronizando reservas desde GHL…");try{const r=await fetch("/api/open-house/sync",{method:"POST"});const d=await r.json();if(!r.ok||!d.ok){setMsg(d.error??"No se pudo sincronizar.");return;}const loaded=await refresh();if(!loaded){setNeedsRefresh(true);setMsg("GHL sincronizado; pulsa Actualizar para cargar la lista.");return;}setMsg("Sincronizado: "+d.contacts+" contactos, "+d.reserved+" reservas únicas. "+(d.manual_conflicts?"Revisar "+d.manual_conflicts+" coincidencias con altas manuales.":"Sin conflictos."));}catch{setMsg("No se completó la sincronización.");}finally{setBusy(false);}}
  async function showQR(path="/open-house/registro"){try{const url=window.location.origin+path;const {toDataURL}=await import("qrcode");const image=await toDataURL(url,{width:720,margin:4,errorCorrectionLevel:"M"});setQr({url,image});}catch{setMsg("No se pudo generar el QR.");}}
- function openForm(f:Family|null){setEdit(f);setAdding(!f);setForm({name:f?.name??"",phone:f?.phone??"",email:f?.email??"",slot:f?.actual_slot??f?.reservation_slots[0]??(slots.includes(slot)?slot:slots[0]),actual_adults:f?.actual_adults==null?"":String(f.actual_adults),actual_children:f?.actual_children==null?"":String(f.actual_children),actual_total:f?.actual_total==null?"":String(f.actual_total)});}
+ function openForm(f:Family|null){if(historical)return;setEdit(f);setAdding(!f);setForm({name:f?.name??"",phone:f?.phone??"",email:f?.email??"",slot:f?.actual_slot??f?.reservation_slots[0]??(slots.includes(slot)?slot:slots[0]),actual_adults:f?.actual_adults==null?"":String(f.actual_adults),actual_children:f?.actual_children==null?"":String(f.actual_children),actual_total:f?.actual_total==null?"":String(f.actual_total)});}
  const isInSlot=(f:Family,s:string)=>s==="all"||s==="unbooked"&&f.reservation_slots.length===0||f.reservation_slots.includes(s)||f.actual_slot===s;
- const visible=rows.filter(f=>isInSlot(f,slot)&&(!query||norm(f.name+" "+f.phone+" "+f.email).includes(norm(query))));
+ const visible=rows.filter(f=>isInSlot(f,slot)&&(attendanceFilter==="all"||attendanceFilter==="registered"&&f.reservation_slots.length>0||attendanceFilter===f.attendance||attendanceFilter==="unregistered"&&f.reservation_slots.length===0)&&(!query||norm(f.name+" "+f.phone+" "+f.email).includes(norm(query))));
  const reserved=rows.filter(f=>slot==="all"?f.reservation_slots.length>0:f.reservation_slots.includes(slot)).length;
  const present=rows.filter(f=>f.attendance==="present"&&(slot==="all"||slot==="unbooked"&&f.reservation_slots.length===0||f.actual_slot===slot)).length;
  const pending=visible.filter(f=>f.reservation_slots.length>0&&f.attendance==="pending").length;
