@@ -3,10 +3,11 @@ import { useCallback,useEffect,useRef,useState } from "react";
 import { nextRefresh,isOpenHouseRefreshWindow } from "@/lib/open-house-refresh";
 import Link from "next/link";
 import styles from "./open-house.module.css";
+import {activeLeaders} from "@/lib/open-house-rotation";
 import Rotation from "./open-house-rotation";
 import {useOpenHouseEventRefresh} from "./use-open-house-event-refresh";
 type Family={id:string;ghl_contact_id?:string|null;ghl_opportunity_id?:string|null;previously_attended?:boolean;previously_lead?:boolean;name:string;phone:string;email:string;fields:Record<string,unknown>;reservation_slots:string[];appointment_ids:string[];origin:string;attendance:string;actual_slot:string|null;coordinator:string|null;checked_at:string|null;method:string|null;notification_status:string|null;actual_adults:number|null;actual_children:number|null;actual_total?:number|null};
-const novemberSlots=["07:30","09:00","11:00","12:30","14:00"],coords=["José Lugo","Miguel","Aurora"];
+const novemberSlots=["07:30","09:00","11:00","12:30","14:00"];
 const statusNames:Record<string,string>={pending:"Pendiente",present:"Presente",absent:"No asistió"};
 function show(v:unknown){return v==null||v===""?"—":String(v);}
 function norm(v:string){return v.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();}
@@ -56,6 +57,7 @@ export default function OpenHouseDashboard({initial,user,canSync,event="dec"}:{i
  function openForm(f:Family|null){if(historical)return;setEdit(f);setAdding(!f);setForm({name:f?.name??"",phone:f?.phone??"",email:f?.email??"",slot:f?.actual_slot??f?.reservation_slots[0]??(slots.includes(slot)?slot:slots[0]),actual_adults:f?.actual_adults==null?"":String(f.actual_adults),actual_children:f?.actual_children==null?"":String(f.actual_children),actual_total:f?.actual_total==null?"":String(f.actual_total)});}
  const isInSlot=(f:Family,s:string)=>s==="all"||s==="unbooked"&&f.reservation_slots.length===0||f.reservation_slots.includes(s)||f.actual_slot===s;
  const visible=rows.filter(f=>isInSlot(f,slot)&&(attendanceFilter==="all"||attendanceFilter==="registered"&&f.reservation_slots.length>0||attendanceFilter===f.attendance||attendanceFilter==="unregistered"&&f.reservation_slots.length===0)&&(!query||norm(f.name+" "+f.phone+" "+f.email).includes(norm(query))));
+ const coords=activeLeaders(rows.filter(f=>f.attendance==="present").length,historical?"2026-11-27":"2026-12-11");
  const reserved=rows.filter(f=>slot==="all"?f.reservation_slots.length>0:f.reservation_slots.includes(slot)).length;
  const present=rows.filter(f=>f.attendance==="present"&&(slot==="all"||slot==="unbooked"&&f.reservation_slots.length===0||f.actual_slot===slot)).length;
  const pending=rows.filter(f=>isInSlot(f,slot)&&f.reservation_slots.length>0&&f.attendance==="pending").length;
