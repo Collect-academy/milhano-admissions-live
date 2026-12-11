@@ -6,6 +6,14 @@ Registro obligatorio y acumulativo. **Cada commit que cambie comportamiento, dat
 
 
 
+
+## 2026-12-11 — Hotfix recepción Open House
+
+- Diciembre: 1 grupo hasta 6 familias presentes, 2 para 7–11, 3 desde 12. Rebalanceo de coordinadores por asistencia con el lock del evento, conserva noviembre. Kanban, recorrido y ZIP/PDF muestran solo grupos activos (offsets 0/3 para dos grupos). Redistribución automática al cambiar asistencia; no hay bloqueo persistente de recorrido todavía. 
+- QR de asistencia: botón muestra validación explícita en vez de quedar deshabilitado por datos incompletos, confirmación responde tras guardar en Supabase; dispatch GHL mediante after(), separado del resultado de check-in. No cambia QR, horarios ni otros formularios.
+- Pruebas: 10 presentes reales quedaron 5 José Lugo / 5 Miguel; confirmación SQL en rollback devolvió ok, consulta HTTP pública devolvió 200. No se enviaron mensajes de prueba. Causa exacta del fallo de navegador no reproducida.
+
+
 ## 2026-12-10 — Milhano Platform / Space: Running Milhano
 
 - Agrega séptima vista al mockup público: running semanal martes 06:00–07:00 Mérida, 10 MC/km de ejemplo. Registro simulado de un martes no futuro por fecha, distancia con hasta un decimal, acreditación única al saldo y movimiento; resumen en inicio, billetera y familia. Migra estado local anterior sin reiniciarlo. Pruebas unitarias de fecha y distancia; comprobación de despliegue e interacción web pendiente. No modifica proxy, operaciones, BD, GHL, n8n ni pagos. Rollback por revert del commit.
