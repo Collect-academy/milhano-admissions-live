@@ -2,7 +2,7 @@ import "server-only";
 import {createSupabaseAdmin} from "@/lib/supabase-admin";
 import {readToken} from "@/lib/open-house-ghl";
 import {feedbackContact} from "@/lib/open-house-feedback-ghl";
-function escapeHtml(s:unknown){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]??c));}
+function escapeHtml(s:unknown){return String(s??"").replace(/[&<>"']/g,c=>(({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"} as Record<string,string>)[c]??c));}
 export async function syncTrialInterestNote(id:string,mode:"auto"|"admin",actor:string|null=null,requestId?:string){
  const db=createSupabaseAdmin();
  const {data:c,error}=await db.rpc("milhano_oh_trial_interest_note_v1",{p_action:"claim",p_payload:{id,mode,request_id:requestId},p_actor:actor});
