@@ -8,6 +8,12 @@ Registro obligatorio y acumulativo. **Cada commit que cambie comportamiento, dat
 
 
 
+
+## 2026-12-11 — Feedback del tutor al agendar Pasadía
+
+- Pregunta abierta opcional de hasta 1500 caracteres en el QR existente. Respuesta persistida atómicamente con la reserva; no altera cupos, reglas ni reservas previas. La nota del contacto GHL se envía en paralelo con la cita, con referencia de reserva y evento, escape HTML y claim independiente contra duplicados. Sin custom fields. Closing muestra respuesta y estado de nota; admin puede enviar una nota pendiente/fallida sin recrear cita. Resultados ambiguos requieren conciliación manual. Prueba SQL rollback de persistencia, identidad, claim único y finish exitosa; envío real pendiente de primera respuesta.
+
+
 ## 2026-12-11 — Closing Open House diciembre: Pasadías
 
 - Vista `/open-house/pasadias?event=dec` con reservas nuevas del 11 dic vinculadas a OH diciembre, familias asistentes únicas, citas confirmadas GHL y pendientes; otras reservas de hoy accesibles en filtro aparte. Poll cada 5 segundos en pestaña visible. Link Closing · Pasadías en recepción.
