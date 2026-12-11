@@ -26,7 +26,7 @@ export async function POST(request:Request){
   }else d=await trial(b.action,payload);
   if(d.error==="La fecha no está disponible. Elige otra.")d.code="date_unavailable";
   if(b.action==="availability"&&!d.error)d.request_id=randomUUID();
-  if(b.action==="book"&&d.ok&&!d.already){const id=String(d.reference),request_id=String(payload.request_id);after(async()=>{try{await synchronizeQrAppointment("trial",id,"auto",null,{request_id});}catch{/* local reservation remains visible for admin */}});d.sync_state="pending";}
+  if(b.action==="book"&&d.ok){const id=String(d.reference),request_id=String(payload.request_id);after(async()=>{try{const result=await synchronizeQrAppointment("trial",id,"auto",null,{request_id});if(!result.ok&&result.error?.includes("Otra reserva de esta familia")){await new Promise(r=>setTimeout(r,2500));await synchronizeQrAppointment("trial",id,"auto",null,{request_id});}}catch{/* local reservation remains visible for admin */}});d.sync_state="pending";}
   return NextResponse.json(d,{status:d.error?(d.code==="rate"?429:400):200,headers:{"Cache-Control":"no-store"}});
  }catch{return NextResponse.json({error:"No se pudo conectar. Intenta de nuevo o acércate a admisiones."},{status:503});}
 }
