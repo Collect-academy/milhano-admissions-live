@@ -10,6 +10,12 @@ Registro obligatorio y acumulativo. **Cada commit que cambie comportamiento, dat
 
 
 
+
+## 2026-12-11 — Búsqueda automática de familia en feedback
+
+- Solo compartir feedback consulta automáticamente por WhatsApp al completar 10 dígitos, con botón de respaldo, autocompletado y selección si hay varias coincidencias de diciembre. Valida familia/WhatsApp/evento en servidor; si no hay registro permite entrada manual. Sin cambios en reservas, cupos ni histórico. Prueba SQL rollback: búsqueda, rechazo de ID incorrecto y guardado con contacto correcto sin crear cita.
+
+
 ## 2026-12-11 — Feedback independiente del booking
 
 - Mismo QR de Pasadía: elegir agendar o solo compartir feedback. Envío independiente con WhatsApp, comentario obligatorio y nombre opcional, sin alumno/grado/fecha. Tabla privada por evento y nota GHL independiente, deduplicación de respuesta idéntica por teléfono, estado y reintento administrativo seguro; contacto no verificable queda pendiente. Sin creación de citas ni cambios de cupos. Closing lista feedback independiente y feedback con booking por separado, con conteo de teléfonos únicos y actualización cada 5s. Conserva el campo opcional de la reserva y las respuestas previas. Prueba SQL rollback verificó guardado, deduplicación, contacto, claim/finish, lectura y número de citas sin cambios; nota real y prueba desde celular pendientes.
