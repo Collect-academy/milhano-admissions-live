@@ -9,6 +9,12 @@ Registro obligatorio y acumulativo. **Cada commit que cambie comportamiento, dat
 
 
 
+
+## 2026-12-11 — Feedback independiente del booking
+
+- Mismo QR de Pasadía: elegir agendar o solo compartir feedback. Envío independiente con WhatsApp, comentario obligatorio y nombre opcional, sin alumno/grado/fecha. Tabla privada por evento y nota GHL independiente, deduplicación de respuesta idéntica por teléfono, estado y reintento administrativo seguro; contacto no verificable queda pendiente. Sin creación de citas ni cambios de cupos. Closing lista feedback independiente y feedback con booking por separado, con conteo de teléfonos únicos y actualización cada 5s. Conserva el campo opcional de la reserva y las respuestas previas. Prueba SQL rollback verificó guardado, deduplicación, contacto, claim/finish, lectura y número de citas sin cambios; nota real y prueba desde celular pendientes.
+
+
 ## 2026-12-11 — Feedback del tutor al agendar Pasadía
 
 - Pregunta abierta opcional de hasta 1500 caracteres en el QR existente. Respuesta persistida atómicamente con la reserva; no altera cupos, reglas ni reservas previas. La nota del contacto GHL se envía en paralelo con la cita, con referencia de reserva y evento, escape HTML y claim independiente contra duplicados. Sin custom fields. Closing muestra respuesta y estado de nota; admin puede enviar una nota pendiente/fallida sin recrear cita. Resultados ambiguos requieren conciliación manual. Prueba SQL rollback de persistencia, identidad, claim único y finish exitosa; envío real pendiente de primera respuesta.
