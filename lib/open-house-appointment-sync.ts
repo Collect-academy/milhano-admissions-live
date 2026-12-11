@@ -109,8 +109,9 @@ export async function synchronizeQrAppointment(kind:Kind,id:string,mode:"auto"|"
    trialFields.startTime=start;trialFields.endTime=end;
   }
   sent=true;
-  const a=eventObject(await request(token,"/calendars/events/appointments",{calendarId,locationId,contactId:contact.id,startTime:c.start_at,endTime:c.end_at,title:title(kind,c.child,c.grade),description:"Open House 2026 · Referencia "+c.reference,appointmentStatus:"confirmed",ignoreDateRange:kind==="trial",ignoreFreeSlotValidation:kind==="trial",toNotify:true,...trialFields}));
+  const a=eventObject(await request(token,"/calendars/events/appointments",{calendarId,locationId,contactId:contact.id,startTime:c.start_at,endTime:c.end_at,title:title(kind,c.child,c.grade),description:"Open House "+(c.event_key??"2026")+" · Referencia "+c.reference,appointmentStatus:"confirmed",ignoreDateRange:kind==="trial",ignoreFreeSlotValidation:kind==="trial",toNotify:true,...trialFields}));
   if(!a.id||!matchesContact(a)||!sameTime(a,c)||!isConfirmed(a))return await finish("review","GHL no confirmó el resultado. Verifica antes de reintentar.");
+  if(kind==="trial"){const verified=eventObject(await request(token,"/calendars/events/appointments/"+encodeURIComponent(String(a.id))));if(verified.id!==a.id||!matchesContact(verified)||!sameTime(verified,c)||!isConfirmed(verified))return await finish("review","GHL devolvió ID, pero la lectura posterior no coincidió. Revisar.",String(a.id));}
   return await finish("confirmed","GHL confirmó la cita.",String(a.id));
  }catch(e){
   const failed=canCreate&&(!sent||(e instanceof GhlError&&[400,401,403,409,422].includes(e.status)));
