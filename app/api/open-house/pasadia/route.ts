@@ -13,9 +13,14 @@ export async function POST(request:Request){
  try{
   const origin=request.headers.get("origin");if(origin&&new URL(origin).host!==new URL(request.url).host)return NextResponse.json({error:"Solicitud no válida."},{status:403});
   const b=await request.json();
+  if(b.action==="feedback_profile"){
+   const {data,error}=await createSupabaseAdmin().rpc("milhano_oh_dec_interest_match_v1",{p_phone:String(b.phone??"").slice(0,25),p_verified_id:null,p_bucket:rateBucket(request)});
+   if(error)throw error;
+   return NextResponse.json(data,{status:data.error?429:200,headers:{"Cache-Control":"no-store"}});
+  }
   if(b.action==="feedback"){
    const phone=String(b.phone??"").slice(0,25),feedback=typeof b.feedback==="string"?b.feedback.trim():"";
-   const d=await eventInterest("submit",{phone,feedback,guardian:String(b.guardian??"").slice(0,150),bucket:rateBucket(request)});
+   const d=await eventInterest("submit",{phone,feedback,guardian:String(b.guardian??"").slice(0,150),family_id:String(b.family_id??"").slice(0,36),bucket:rateBucket(request)});
    if(d.ok)after(async()=>{try{await syncEventInterest(String(d.reference),"auto",null,phone);}catch{/* durable response remains visible */}});
    return NextResponse.json(d,{status:d.error?(d.code==="rate"?429:400):200,headers:{"Cache-Control":"no-store"}});
   }
