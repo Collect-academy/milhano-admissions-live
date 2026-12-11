@@ -7,6 +7,14 @@ Registro obligatorio y acumulativo. **Cada commit que cambie comportamiento, dat
 
 
 
+
+## 2026-12-11 — Closing Open House diciembre: Pasadías
+
+- Vista `/open-house/pasadias?event=dec` con reservas nuevas del 11 dic vinculadas a OH diciembre, familias asistentes únicas, citas confirmadas GHL y pendientes; otras reservas de hoy accesibles en filtro aparte. Poll cada 5 segundos en pestaña visible. Link Closing · Pasadías en recepción.
+- Reserva QR mantiene URLs y cupos compartidos; selección explícita de familia preserva el evento, entrada manual del día puede vincularse por WhatsApp exacto a una sola familia presente de diciembre. No reasigna citas históricas. Selector muestra evento y validaciones explícitas.
+- Sincronización automática usa familia de origen en vez de asumir noviembre; reenvío idempotente de pendiente conserva claims y verifica la cita nueva mediante GET posterior. Conserva cupo si falla GHL, no duplica citas ni cambia workflows. Prueba SQL de reserva/claim en rollback exitosa; calendario GHL activo con un responsable; pendiente validar primera cita real del evento.
+
+
 ## 2026-12-11 — Hotfix recepción Open House
 
 - Diciembre: 1 grupo hasta 6 familias presentes, 2 para 7–11, 3 desde 12. Rebalanceo de coordinadores por asistencia con el lock del evento, conserva noviembre. Kanban, recorrido y ZIP/PDF muestran solo grupos activos (offsets 0/3 para dos grupos). Redistribución automática al cambiar asistencia; no hay bloqueo persistente de recorrido todavía. 
