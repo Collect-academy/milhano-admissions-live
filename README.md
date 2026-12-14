@@ -191,3 +191,7 @@ Alumnos → Encuestas (`/alumnos/encuestas`) → Encuesta de reinscripción anti
 - Pasadía y Retro mantienen capacidad/calendarios/locks compartidos. Perfil admite ambas cohortes y muestra etiqueta de evento; nueva Pasadía vinculada por ID seleccionado guarda family_id nullable; antiguas no se reasignan, Retro conserva family_id. No cambia calendarios, horarios de visitas, n8n, Sofía ni flujos existentes. La atribución de conversiones posteriores conserva modelos actuales; conciliación de vínculos y deduplicación entre campañas sigue pendiente de KPI postevento.
 - Seed verificado: 161 oportunidades, 157 contactos únicos GHL, 157 filas recepción diciembre, 21 registradas, 13 miniforms reales vinculados, 0 presentes. Noviembre permanece 176/92/30. Pruebas SQL: listas y permisos, preview check-in (rollback, no asistencia), alta manual local en rollback, perfil QR ambas cohortes y evidencia de que las 10 reservas anteriores de pasadía no fueron reasignadas. Prueba real GHL de Asistido, entrega WhatsApp, PDFs/QR en dispositivo y UI autenticada pendiente. No se hicieron escrituras GHL durante desarrollo.
 
+
+## Resiliencia y diagnóstico (2026-12-14)
+
+Resumen: lectura en vivo, coalescencia de consultas concurrentes y último snapshot del mismo periodo/día hasta 5 min únicamente si falla, identificado con hora. No se modifican KPIs. Navegación sin prefetch; Closing del 11 dic sin polling fuera del evento. Diagnóstico: logs Vercel dashboard.summary.read por SHA + pg_stat_statements; PR/CI/Preview y rollback según AGENTS.md. Ver CHANGELOG.md.

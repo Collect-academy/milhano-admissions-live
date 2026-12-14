@@ -20,13 +20,14 @@ import { V2CurrentStages } from "@/components/v2-current-stages";
 import {
   ADMISSIONS_V2_CUTOVER,
   clampV2Range,
-  getAdmissionsV2Payload,
   type V2CascadeMetric,
 } from "@/lib/admissions-v2";
 import { dateRangeQuery, resolveDateRange, type DateRange } from "@/lib/date-range";
 import { dateLabel, number } from "@/lib/format";
 import { getDashboardLocale } from "@/lib/i18n";
 import { tr } from "@/lib/locale";
+import { requireAdmissionsAppUser } from "@/lib/auth";
+import { getGuardedAdmissionsSummary } from "@/lib/admissions-summary-guard";
 
 export const dynamic = "force-dynamic";
 
@@ -54,7 +55,8 @@ export default async function AdmissionsV2Page({ searchParams }: { searchParams:
       ? savedSource
       : "ghl";
 
-  const payload = await getAdmissionsV2Payload(range.start, range.end);
+  await requireAdmissionsAppUser();
+  const { data: payload, readAt, stale } = await getGuardedAdmissionsSummary(range.start, range.end);
   const stageMapReady = payload.stage_map.resolved_stage_ids >= payload.stage_map.expected_stage_rows;
 
   const manualGeneral: V2CascadeMetric[] = [
@@ -276,6 +278,9 @@ export default async function AdmissionsV2Page({ searchParams }: { searchParams:
         "Verdad de GHL en los pipelines Legacy, Setter y Closer de admisiones.")}
       title={tr(locale, "Admissions V2", "Admisiones V2")}
     >
+      <p className="panel-note" role={stale ? "alert" : "status"}>
+        {stale ? tr(locale, "Live query failed. Showing the last successful reading for this period; drilldowns may be newer.", "Falló la consulta en vivo. Mostrando la última lectura válida de este periodo; los desgloses pueden estar más actualizados.") : tr(locale, "Last successful reading", "Última lectura válida")}: {new Intl.DateTimeFormat(locale === "es" ? "es-MX" : "en-US", { timeZone: "America/Merida", dateStyle: "short", timeStyle: "medium" }).format(new Date(readAt))}
+      </p>
       <div className="v2-toolbar">
         <AdmissionsVersionSwitcher current="v2" />
         <DashboardRefreshButton />
