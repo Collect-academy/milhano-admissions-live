@@ -45,7 +45,7 @@ export function AppNav({ locale, showStudents = false, showBilling = false }: {
   }, []);
   function link(item: NavLink, inMenu = false) {
     const active = isActive(pathname, item.href) || (item.href === "/campanas" && isActive(pathname, "/pipeline"));
-    return <Link key={item.href} href={item.href} aria-current={active ? "page" : undefined}
+    return <Link prefetch={false} key={item.href} href={item.href} aria-current={active ? "page" : undefined}
       onClick={() => setMenu(null)} className={`nav-link ${active ? "nav-link-active" : ""} ${inMenu ? styles.menuLink : ""}`}>
       {item[locale === "es" ? "es" : "en"]}
     </Link>;

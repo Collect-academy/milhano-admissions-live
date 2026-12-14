@@ -1,5 +1,11 @@
 # CHANGELOG — Milhano dashboard
 
+## 2026-12-14 — Resiliencia del dashboard
+
+- Hallazgos acumulados pg_stat_statements: refresh_system_health 1,374 llamadas (~1.23 s media); admissions V2 608 (~1.94 s) y otro plan/entrada 73 (~5.15 s). No se establece causalidad del crash sin logs de Vercel.
+- Resumen autorizado antes de leer; coalescencia por rango y día Mérida en cada proceso, sin cache de lecturas sanas entre peticiones. Si falla, última lectura válida del mismo rango/día hasta 5 min, marcada explícitamente con hora; sin snapshot se muestra error y reintento, jamás ceros artificiales. RPC originales y métricas intactas; timeout de 20 s para las tres lecturas de Summary. Sin persistencia de datos en Git ni en almacenamiento cliente.
+- Navegación sin prefetch; Closing y reservas del 11 dic dejan de hacer polling fuera de la ventana del evento 06–16 h; refresco manual y operaciones permanecen. Logs estructurados de Summary con duración, outcome y SHA (sin PII), error boundary con digest. CI añade pruebas de concurrencia, caducidad, aislamiento y recuperación. No hay migración, escritura en BD, cambio GHL/n8n/Sofía ni pagos. Rollback: revertir commit; verificar CI, Preview y producción autenticada antes de declarar resuelto. Logs Vercel y estado de protección de main requieren acceso separado.
+
 Registro obligatorio y acumulativo. **Cada commit que cambie comportamiento, datos, SQL, seguridad, integraciones o interfaz debe agregar una entrada**. No borrar entradas anteriores. Versiones antiguas en docs/MILHANO_PROJECT_NOTES.md y CAMBIOS_* son antecedentes, no estado actual.
 
 

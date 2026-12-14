@@ -134,16 +134,18 @@ export function calendarMetricSummary(
 export async function getCalendarAppointmentRows(
   start: string,
   end: string,
+  signal?: AbortSignal,
 ): Promise<CalendarAppointmentRow[]> {
   const supabase = createSupabaseAdmin();
   const all: CalendarAppointmentRow[] = [];
   const pageSize = 500;
   for (let offset = 0; offset < 20000; offset += pageSize) {
-    const { data, error } = await supabase.rpc("milhano_get_calendar_appointment_rows_v1", {
+    const query = supabase.rpc("milhano_get_calendar_appointment_rows_v1", {
       p_start: start,
       p_end: end,
       p_scope: "general",
     }).range(offset, offset + pageSize - 1);
+    const { data, error } = await (signal ? query.abortSignal(signal) : query);
     if (error) throw new Error(`No se pudieron leer calendarios de GHL: ${error.message}`);
     const next = (data ?? []) as CalendarAppointmentRow[];
     all.push(...next);

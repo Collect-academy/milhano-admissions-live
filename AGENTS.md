@@ -53,3 +53,7 @@
 - La BD y repo son verificables, pero n8n activo, ElevenLabs y UI autenticada requieren verificación aparte.
 
 - Open House: reservas QR y sincronización GHL solo backend server-only. Respetar cupos de grado, referencias únicas, conciliación explícita, acceso admin y ausencia de reenvíos ambiguos. `toNotify:true` en altas nuevas para automations; no disparar reminders al vincular citas existentes. No cancelar localmente una pasadía vinculada/ambigua.
+
+## Seguro operativo — 2026-12-14
+
+- Mantener el guard de Summary, fecha de lectura visible y fallback acotado por rango/día; nunca inventar ceros, no cachear usuarios o secretos. No añadir polling indefinido ni prefetch de páginas pesadas sin medir. Medir duración y errores por release en Vercel y pg_stat_statements, sin PII. Trabajar en PR con CI verde y Preview autenticada, conservar SHA de base para rollback. No fusionar con CI pendiente/fallido ni afirmar producción sin comprobar. Si main no tiene protección obligatoria, solicitar configurarla (required CI + PR); este documento no sustituye el control de GitHub.

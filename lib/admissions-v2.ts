@@ -169,23 +169,25 @@ export function clampV2Range(start: string, end: string) {
 export async function getAdmissionsV2Payload(
   start: string,
   end: string,
+  signal?: AbortSignal,
 ): Promise<AdmissionsV2Payload> {
   const effective = clampV2Range(start, end);
   const supabase = createSupabaseAdmin();
   // Preserve V2's official non-calendar milestones and Manual EOD.
   // Calendar-specific metrics are overlaid from one independent read-only RPC.
+  const abort = signal ?? AbortSignal.timeout(20_000);
   const [result, rows, verifiedClosings] = await Promise.all([
     supabase.rpc("milhano_get_admissions_v2_payload", {
       p_start: effective.start,
       p_end: effective.end,
-    }),
-    getCalendarAppointmentRows(effective.start, effective.end),
+    }).abortSignal(abort),
+    getCalendarAppointmentRows(effective.start, effective.end, abort),
     // Count actual stage transitions, not the initial stage of imported opportunities.
     supabase.rpc("milhano_get_verified_closed_events_v1", {
       p_start: effective.start,
       p_end: effective.end,
       p_scope: "closer",
-    }),
+    }).abortSignal(abort),
   ]);
   if (result.error) {
     throw new Error(`Unable to load Admissions V2: ${result.error.message}`);
